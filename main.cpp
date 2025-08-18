@@ -1,0 +1,431 @@
+/*
+ * Copyright (C) 2022 GreenWaves Technologies
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "elevearAanc.h"
+
+extern "C" {
+#include "bsp/bsp.h"
+#include "build/Graph_L2_Descr.h"
+#include "sfu_pmsis_runtime.h"
+#include "dt.h"
+}
+
+#define PDM_CLK_FREQ     ( 3072000 )
+#define TDM_SAMPLE_RATE  ( 48000 )
+#define TDM_WORD_SIZE    ( 32 )
+
+#define NUM_TDM_CHANS        ( 8 )        // Prepare 8 TDM Channels, since MCHStreamer support only TDM8
+#define NUM_ACTIVE_RX_CHANS  ( 1 )
+#define NUM_ACTIVE_TX_CHANS  ( 1 )
+
+#define SAI_FB           ( 0 )
+#define SAI_FF_DAC       ( 1 )
+
+#define SAI_ID               (48)
+#define SAI_SCK(itf)         (48+(itf*4)+0)
+#define SAI_WS(itf)          (48+(itf*4)+1)
+#define SAI_SDI(itf)         (48+(itf*4)+2)
+#define SAI_SDO(itf)         (48+(itf*4)+3)
+
+#define FRAME_ADVANCE 128
+
+__attribute__((section(".heapl2ram"))) float outerMicPingPongBuffer[2][FRAME_ADVANCE];
+__attribute__((section(".heapl2ram"))) float innerMicPingPongBuffer[2][FRAME_ADVANCE];
+
+static pi_sfu_graph_t *sfu_graph;
+
+static pi_device_t sai_dev_pdm_fb;
+static pi_device_t sai_dev_pdm_ff_dac;
+
+
+typedef struct {
+    pi_evt_t sfuOutEvent;
+    pi_sfu_mem_port_t *port;
+    pi_sfu_buffer_t buffers[2];
+    volatile int bufferIdx = 0;
+    volatile int bufferCnt = 0;
+    pi_evt_t frameReadyEvent;
+} SfuMemOut;
+
+static SfuMemOut outerMicOut;
+static SfuMemOut innerMicOut;
+
+
+
+static void sai_pad_init(uint8_t sai_id) {
+    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SCK(sai_id)), PI_PAD_FUNC0);
+    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SDI(sai_id)), PI_PAD_FUNC0);
+    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SDO(sai_id)), PI_PAD_FUNC0);
+    pi_pad_function_set(static_cast<pi_pad_e>(SAI_WS(sai_id)),  PI_PAD_FUNC0);
+}
+
+static int open_pdm_for_fb() {
+    int err = 0;
+
+    sai_pad_init(SAI_FB);
+
+    struct pi_i2s_conf i2s_conf;
+    pi_i2s_conf_init(&i2s_conf);
+
+    i2s_conf.itf = SAI_FB;
+    i2s_conf.options = PI_I2S_OPT_REF_CLK_FAST;
+    i2s_conf.frame_clk_freq = PDM_CLK_FREQ;
+    i2s_conf.mode = PI_I2S_MODE_PDM;
+    i2s_conf.pdm_direction = 0b10;
+
+    pi_open_from_conf(&sai_dev_pdm_fb, &i2s_conf);
+
+    if (pi_i2s_open(&sai_dev_pdm_fb))
+        return -1;
+
+    // Connect to SFU
+    pi_sfu_pdm_itf_id_t itf_id[4] ={
+        {SAI_FB,0,0},
+        {SAI_FB,1,0},
+        {SAI_FB,2,0},
+        {SAI_FB,3,0},
+    };
+    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[0]);
+    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[1]);
+    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, innerMicIn1), &itf_id[2]); // fb mic
+    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, micIn4), &itf_id[3]);
+    if (err != 0)
+        return -1;
+
+    return 0;
+}
+
+
+static inline pi_gpio_flags_e operator|(pi_gpio_flags_e a, pi_gpio_flags_e b) {
+    return static_cast<pi_gpio_flags_e>(static_cast<int>(a) | static_cast<int>(b));
+}
+
+
+static int open_pdm_for_ff_and_dac() {
+    int err = 0;
+
+    pi_i2s_conf_t i2s_conf;
+    pi_i2s_conf_init(&i2s_conf);
+
+    i2s_conf.mode               = PI_I2S_MODE_PDM;
+    i2s_conf.frame_clk_freq     = PDM_CLK_FREQ;
+    i2s_conf.itf                = SAI_FF_DAC;
+    i2s_conf.options            = PI_I2S_OPT_REF_CLK_FAST;
+    i2s_conf.pdm_direction      = 0b10;
+
+    pi_open_from_conf(&sai_dev_pdm_ff_dac, &i2s_conf);
+    if (pi_i2s_open(&sai_dev_pdm_ff_dac))
+        return -1;
+
+    pi_sfu_pdm_itf_id_t itf_id[4] ={
+        {SAI_FF_DAC,0,1},
+        {SAI_FF_DAC,1,0},
+        {SAI_FF_DAC,2,0},
+        {SAI_FF_DAC,3,0},
+    };
+
+    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, pdmOut1), &itf_id[0]);
+    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, micIn2), &itf_id[1]);
+    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[2]); // rear
+    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[3]); // front
+    if (err != 0)
+        return -1;
+
+    return 0;
+}
+
+
+static void sfu_mem_out_interrupt_handler(void *arg) {
+    SfuMemOut *memOut = static_cast<SfuMemOut*>(arg);
+
+    // Enqueue next buffer
+    pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[memOut->bufferIdx]);
+
+    // Update counters
+    memOut->bufferCnt++;
+    memOut->bufferIdx ^= 1;
+
+    // printf("interrupting %d %d %d %d\n", outerMicOut[0].bufferCnt, outerMicOut[1].bufferCnt, innerMicOut[0].bufferCnt, innerMicOut[1].bufferCnt);
+
+    pi_evt_push_from_irq(&memOut->frameReadyEvent);
+}
+
+
+static int setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
+    // Get port refs
+    memOut->port = pi_sfu_mem_port_get(sfu_graph, id);
+
+    if (memOut->port == NULL) {
+        printf("Failed to get mem io references\n");
+        return -1;
+    }
+
+    // Prepare buffer transfer callback
+    pi_evt_callback_irq_init(&memOut->sfuOutEvent, sfu_mem_out_interrupt_handler, memOut);
+
+    // Allocate IO buffers
+    for (int i = 0; i < 2; i++) {
+        void *data = pi_l2_malloc(1 * sizeof(int32_t));
+        if (data == NULL) return -1;
+        pi_sfu_buffer_init(&memOut->buffers[i], data, 1, sizeof(int32_t));
+        memOut->buffers[i].task = &memOut->sfuOutEvent;
+    }
+
+    // Enqueue first two buffers
+    for (int i = 0; i < 2; i++) {
+        pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[i]);
+    }
+
+    return 0;
+}
+
+
+static int setup_mem_outs() {
+    int err = 0;
+
+    pi_evt_sig_init(&outerMicOut.frameReadyEvent);
+    pi_evt_sig_init(&innerMicOut.frameReadyEvent);
+
+    err += setup_mem_out_channel(&outerMicOut, Graph_outerMicMemOut1);
+    err += setup_mem_out_channel(&innerMicOut, Graph_innerMicMemOut1);
+    return err;
+}
+
+
+// static int open_tdm() {
+//     int err = 0;
+//     int32_t rx_stream_ch[NUM_ACTIVE_RX_CHANS];
+//     int32_t tx_stream_ch[NUM_ACTIVE_TX_CHANS];
+//     struct pi_i2s_conf tdm_conf;
+//     pi_i2s_conf_init(&tdm_conf);
+
+//     sai_pad_init(SAI_TDM);
+
+//     tdm_conf.itf = SAI_TDM;
+//     tdm_conf.frame_clk_freq = TDM_SAMPLE_RATE;
+//     tdm_conf.slot_width = TDM_WORD_SIZE;
+//     tdm_conf.channels = NUM_TDM_CHANS;
+//     tdm_conf.options = PI_I2S_OPT_EXT_CLK |    // Use external clk
+//                        PI_I2S_OPT_EXT_WS |     // Use external WS
+//                        PI_I2S_OPT_FULL_DUPLEX ;
+
+//     pi_open_from_conf(&sai_dev_tdm, &tdm_conf);
+//     if (pi_i2s_open(&sai_dev_tdm))
+//         printf("Failed to open SAI %d in I2S mode\n", SAI_TDM);
+
+//     // Rx slot
+//     pi_sfu_i2s_itf_id_t rx_itf_id = {SAI_TDM, 0};
+//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn1), &rx_itf_id, &rx_stream_ch[0]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn2), &rx_itf_id, &rx_stream_ch[1]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn3), &rx_itf_id, &rx_stream_ch[2]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn4), &rx_itf_id, &rx_stream_ch[3]);
+
+//     // Tx slot
+//     pi_sfu_i2s_itf_id_t tx_itf_id = {SAI_TDM, 1};
+//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut1), &tx_itf_id, &tx_stream_ch[0]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut2), &tx_itf_id, &tx_stream_ch[1]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut3), &tx_itf_id, &tx_stream_ch[2]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut4), &tx_itf_id, &tx_stream_ch[3]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut5), &tx_itf_id, &tx_stream_ch[4]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut6), &tx_itf_id, &tx_stream_ch[5]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut7), &tx_itf_id, &tx_stream_ch[6]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut8), &tx_itf_id, &tx_stream_ch[7]);
+//     if (err != 0)
+//     {
+//         printf("Unable to bind I2S(SAI: %d) to SFU STREAM block\n", SAI_TDM);
+//         return -1;
+//     }
+
+//     struct pi_i2s_channel_conf i2s_slot_conf;
+//     pi_i2s_channel_conf_init(&i2s_slot_conf);
+
+//     for (uint8_t i=0; i<(uint8_t) NUM_ACTIVE_RX_CHANS; i++)
+//     {
+//         i2s_slot_conf.options = PI_I2S_OPT_IS_RX | PI_I2S_OPT_ENABLED;
+//         i2s_slot_conf.word_size = TDM_WORD_SIZE;
+//         i2s_slot_conf.format = PI_I2S_CH_FMT_DATA_ORDER_MSB | PI_I2S_CH_FMT_DATA_ALIGN_LEFT | PI_I2S_CH_FMT_DATA_SIGN_NO_EXTEND;
+//         i2s_slot_conf.stream_id = rx_stream_ch[i];
+
+//         if (pi_i2s_channel_conf_set(&sai_dev_tdm, i, &i2s_slot_conf))
+//             return -1;
+//     }
+
+//     for (uint8_t i=0; i<(uint8_t) NUM_ACTIVE_TX_CHANS; i++)
+//     {
+//         i2s_slot_conf.options = PI_I2S_OPT_IS_TX | PI_I2S_OPT_ENABLED;
+//         i2s_slot_conf.word_size = TDM_WORD_SIZE;
+//         i2s_slot_conf.format = PI_I2S_CH_FMT_DATA_ORDER_MSB | PI_I2S_CH_FMT_DATA_ALIGN_LEFT | PI_I2S_CH_FMT_DATA_SIGN_NO_EXTEND;
+//         i2s_slot_conf.stream_id = tx_stream_ch[i];
+
+//         if (pi_i2s_channel_conf_set(&sai_dev_tdm, i, &i2s_slot_conf))
+//             return -1;
+//     }
+
+//     return 0;
+// }
+
+
+int main(void) {
+    int err = 0;
+    float feedforwardSample, feedbackSample;
+    bool bootupComplete = false;
+    bool enableAdaptation = false;
+    uint32_t currentSample = 0;
+    uint8_t currentBuffer = 0;
+
+    /***********************************************************************************************
+     * Configure And open cluster.
+     **********************************************************************************************/
+    struct pi_device clusterDevice;
+    struct pi_cluster_conf clusterConf;
+    pi_cluster_conf_init(&clusterConf);
+    clusterConf.cc_stack_size = STACK_SIZE;
+    clusterConf.scratch_size  = 8 * SLAVE_STACK_SIZE;
+
+    clusterConf.id = 0; /* Set cluster ID. */
+                              // Enable the special icache for the master core
+    clusterConf.icache_conf = PI_CLUSTER_MASTER_CORE_ICACHE_ENABLE |
+                              // Enable the prefetch for all the cores, it's a 9bits mask (from bit 2 to bit 10), each bit correspond to 1 core
+                              PI_CLUSTER_ICACHE_PREFETCH_ENABLE |
+                              // Enable the icache for all the cores
+                              PI_CLUSTER_ICACHE_ENABLE;
+
+    pi_open_from_conf(&clusterDevice, &clusterConf);
+    if (pi_cluster_open(&clusterDevice))  {
+        printf("Cluster open failed !\n\r");
+        return PI_FAIL;
+    }
+
+    /***********************************************************************************************
+     * Do other stuff, pt. I
+     **********************************************************************************************/
+    pi_freq_set(PI_FREQ_DOMAIN_CL,     150000000);
+    pi_freq_set(PI_FREQ_DOMAIN_FC,     150000000);
+    pi_freq_set(PI_FREQ_DOMAIN_PERIPH, 150000000);
+    pi_freq_set(PI_FREQ_DOMAIN_SFU,    150000000);
+    pi_pmu_voltage_set(PI_PMU_VOLTAGE_DOMAIN_CHIP, 800);
+
+    pi_time_wait_us(30000);
+
+    printf("Hello again!\n");
+
+    /***********************************************************************************************
+     * Configure OS task that will be used to trigger processing of chunk received from MEM_OUT.
+     **********************************************************************************************/
+    struct pi_cluster_task clusterTask;
+    pi_cluster_task(&clusterTask, (void (*)(void *))elevearAancProcessClusterTask, NULL);
+    void *stacks = pi_cl_l1_scratch_alloc(&clusterDevice, &clusterTask, 8*SLAVE_STACK_SIZE);
+    pi_cluster_task_stacks(&clusterTask, stacks, SLAVE_STACK_SIZE);
+
+    /***********************************************************************************************
+     * Do other stuff, pt. II
+     **********************************************************************************************/
+    pi_sfu_conf_t conf = { .sfu_frequency=150000000 };
+    if (pi_sfu_open(&conf))
+        printf("SFU device open failed\n");
+    // printf("SFU activated\n");
+
+    // Open graph
+    sfu_graph = pi_sfu_graph_open(&SFU_RTD(Graph));
+    if (sfu_graph == NULL)
+        printf("SFU graph open failed\n");
+    // printf("Graph opened\n");
+
+    // Configure interfaces
+    err += open_pdm_for_fb();
+    if (err != 0)
+        printf("PDM interface init failed\n");
+    // printf("PDM Rx interface configured\n");
+
+    err += open_pdm_for_ff_and_dac();
+    if (err != 0)
+        printf("PDM output interface init failed\n");
+    // printf("PDM output interface configured\n");
+
+    err = setup_mem_outs();
+    if (err != 0)
+        printf("Memory transfer init failed\n");
+
+    
+    // pi_perf_conf((1 << PI_PERF_CYCLES) | (1 << PI_PERF_ACTIVE_CYCLES));
+    // pi_perf_reset();
+    
+    pi_i2s_ioctl(&sai_dev_pdm_ff_dac, PI_I2S_IOCTL_START, NULL);
+    pi_i2s_ioctl(&sai_dev_pdm_fb, PI_I2S_IOCTL_START, NULL);
+    pi_time_wait_us(30000);
+    
+    pi_sfu_graph_load(sfu_graph);
+    
+    printf("Startup complete.\n");
+    
+    pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+    
+    elevearAancInit(sfu_graph, Graph_feedforwardFilter1);
+
+    while(1) {
+        pi_evt_wait(&outerMicOut.frameReadyEvent);
+        pi_evt_wait(&innerMicOut.frameReadyEvent);
+        //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+        pi_evt_sig_init(&outerMicOut.frameReadyEvent);
+        pi_evt_sig_init(&innerMicOut.frameReadyEvent);
+
+        feedforwardSample = static_cast<float>(static_cast<int32_t*>(outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+        feedbackSample = static_cast<float>(static_cast<int32_t*>(innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+
+        outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
+        innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
+
+        currentSample++;
+
+        if (currentSample == FRAME_ADVANCE) {
+            currentSample = 0;
+
+            elevearAancClusterTaskCleanup();
+            elevearAancPrepareClusterTask(outerMicPingPongBuffer[currentBuffer], innerMicPingPongBuffer[currentBuffer], enableAdaptation);
+
+            pi_evt_t dummyTask;
+            pi_evt_sig_init(&dummyTask);
+
+            pi_cluster_send_task_to_cl_async(&clusterDevice, &clusterTask, &dummyTask);
+
+            if (currentBuffer == 0) {
+                currentBuffer = 1;
+            } else {
+                currentBuffer = 0;
+            }
+        }
+
+        if (!bootupComplete) {
+            if (outerMicOut.bufferCnt == 48000) {
+                bootupComplete = true;
+
+                enableAdaptation = true;
+
+                printf("boot complete\n");
+                // pi_perf_start();
+            }
+        } else {
+            if (outerMicOut.bufferCnt == 48000 + 240000) {
+                // pi_perf_stop();
+                // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
+                // float cycles = (float)pi_perf_read(PI_PERF_CYCLES);
+                // printf("After 10s run: %f active cycles / %f cycles, load: %.2f%%.\n", active_cycles, cycles, active_cycles / cycles * 100.0f);
+            }
+        }
+    }
+
+    return err;
+}
