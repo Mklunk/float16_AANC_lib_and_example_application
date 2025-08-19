@@ -63,7 +63,7 @@ typedef struct {
 static SfuMemOut outerMicOut;
 static SfuMemOut innerMicOut;
 
-
+static int32_t frameCounter = 0;
 
 static void sai_pad_init(uint8_t sai_id) {
     pi_pad_function_set(static_cast<pi_pad_e>(SAI_SCK(sai_id)), PI_PAD_FUNC0);
@@ -405,6 +405,15 @@ int main(void) {
                 currentBuffer = 1;
             } else {
                 currentBuffer = 0;
+            }
+            if (frameCounter == 375)
+            {
+                printf("Frame Advance has taken place\n\n");
+                frameCounter = 0;
+            }
+            else 
+            {
+                frameCounter = frameCounter + 1;
             }
         }
 
