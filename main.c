@@ -119,16 +119,6 @@ static int open_pdm_for_fb() {
 
     return 0;
 }
-static void initializePowerCtrlHigh()
-{
-#ifdef POWER_CTRL
-    pi_pad_function_set(POWER_CTRL, PI_PAD_FUNC1);
-    pi_gpio_flags_e flags = PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN;
-    pi_gpio_pin_configure((pi_gpio_e)POWER_CTRL, flags);
-    pi_gpio_pin_write((pi_gpio_e)POWER_CTRL, 1);
-#endif
-}
-
 
 static int open_pdm_for_ff_and_dac() {
     int err = 0;
