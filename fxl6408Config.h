@@ -6,6 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#define IS_LEFT_CUP
 
 pi_err_t initFxl6408();
 pi_err_t setFxl6408PinState(uint8_t pinNumber, uint8_t pinState);

@@ -300,6 +300,10 @@ static int setup_mem_outs() {
 
 int main(void) {
     initPinsForI2C();
+    if (initFxl6408() != PI_OK) {
+        printf("FXL6408 init failed\n");
+        return PI_FAIL;
+    }
     int err = 0;
     float feedforwardSample, feedbackSample;
     bool bootupComplete = false;

@@ -3,7 +3,6 @@
 #include "bsp_elephant.h"  // For BSP functions
 // #include "configurations.h"
 
-#ifdef IS_4_5_BOARD
 /* External BSP configuration and API (defined in devicetree) */
 extern pi_fxl6408_gap9evk_v2_0_bsp_conf_t fxl6408_gap9evk_v2_0_bsp_conf;
 extern pi_fxl6408_api_t fxl6408_api;
@@ -188,6 +187,4 @@ static void poll_fxl6408_gpio_signals()
         last_gpio7_state = current_gpio7_state;
     }
 }
-#endif
-
 #endif
