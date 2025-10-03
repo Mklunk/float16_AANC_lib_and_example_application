@@ -99,6 +99,8 @@ pi_evt_t systemSetupComplete;
 pi_evt_t mainEvt;
 
 #ifdef IS_LEFT_CUP
+    pi_evt_t rxRightPowerOffAck;
+    pi_evt_t rxRightPowerOffAckTimeout;
     extern atomic_int rightUartToneFlag;
     extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
 
