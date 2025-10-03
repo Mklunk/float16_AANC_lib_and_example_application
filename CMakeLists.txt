@@ -20,6 +20,14 @@ LIST(APPEND TARGET_SRCS
      powerManagement.c
      audioPeriphriels.c
      graphs.c
+     uartConfig.c
+     volume.c
+     dac.c
+     resetPin.c
+     max17048.c
+     fal_limiter.c
+     fal_audio_architecture.c
+     tone_stream/tone_stream.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/boards/src/bsp_elephant.c
 )

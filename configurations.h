@@ -4,8 +4,8 @@
 // ************ Overall Code Config *************************************
 #include "fal_logging.h"
 // Set firmware to be for Left or Right cup
-    // GO TO sdk.config->Cup Selection to choose cup (CONFIG_COMPILE_LEFT_CUP or CONFIG_COMPILE_RIGHT_CUP)
-    // IS_LEFT_CUP is now defined via Kconfig in CMakeLists.txt
+    // GO TO MENUCONFIG->Elephant Menu->Cup Selection to choose cup //
+    // #define IS_LEFT_CUP
 
 // Sets the board version. The code will default to the most recent board version (rn 3.9), but if the below line is uncommented it will instead initialize peripherials required for 3.7. 
 // #define IS_3_7_BOARD    // To set code to work with the 3.7 board uncomment this
@@ -190,8 +190,8 @@
 #define TDM_NUM_CHANS                       (8)
 
 // Thread Config:
-#define NB_THREADS_RIGHT_CUP 3
-#define NB_THREADS_LEFT_CUP 2
+#define NB_THREADS_RIGHT_CUP 5
+#define NB_THREADS_LEFT_CUP 4
 
 // General settings for app:
 
@@ -203,10 +203,10 @@ typedef struct
 
 static void sai_pad_init(uint8_t sai_id)
 {
-    pi_pad_function_set((pi_pad_e) SAI_SCK(sai_id), PI_PAD_FUNC0);
-    pi_pad_function_set((pi_pad_e) SAI_SDI(sai_id), PI_PAD_FUNC0);
-    pi_pad_function_set((pi_pad_e) SAI_SDO(sai_id), PI_PAD_FUNC0);
-    pi_pad_function_set((pi_pad_e) SAI_WS(sai_id),  PI_PAD_FUNC0);
+    pi_pad_function_set(SAI_SCK(sai_id), PI_PAD_FUNC0);
+    pi_pad_function_set(SAI_SDI(sai_id), PI_PAD_FUNC0);
+    pi_pad_function_set(SAI_SDO(sai_id), PI_PAD_FUNC0);
+    pi_pad_function_set(SAI_WS(sai_id),  PI_PAD_FUNC0);
 }
 
 typedef enum {
