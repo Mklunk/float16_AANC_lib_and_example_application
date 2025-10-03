@@ -1217,107 +1217,79 @@ void mainCode(void *arg)
 int main(void)
 {
     #ifdef IS_LEFT_CUP
+
         #ifdef IS_4_5_BOARD
         initializeWatchdog();
         initializePowerCtrlHigh();
         #endif
+        LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
+    #else
+        LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
+        uartTraceEventInit();
     #endif
 
-    // Initialize PTT thread notification before creating threads
+    pi_evt_sig_init(&systemSetupComplete);
     configurePttThreadNotification();
 
     #ifdef IS_LEFT_CUP
-        #define NUM_THREADS 4
+    #define numberOfThreads         4
     #else
-        #define NUM_THREADS 4
+    #define numberOfThreads         4
     #endif
 
-    void *thread_handler[NUM_THREADS] = {NULL};
-    char thread_name[NUM_THREADS][20] = {0};
+    void *thread_handler[numberOfThreads] = {0};
+    char thread_name[numberOfThreads][20] = {0};
 
-    // Create mainCode thread
-    snprintf(thread_name[0], sizeof(thread_name[0]), "mainCode");
-    thread_handler[0] = pi_thread_create(mainCode, NULL, thread_name[0],
-        configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 2);
-    if (thread_handler[0] == NULL)
-    {
-        printf("Failed to create mainCode thread\n");
-        pmsis_exit(-1);
-    }
-
-    // Create UART RX thread
     #ifdef IS_LEFT_CUP
-        snprintf(thread_name[1], sizeof(thread_name[1]), "leftUartRx");
-        thread_handler[1] = pi_thread_create(leftUartRx, NULL, thread_name[1],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+        thread_handler[0] = pi_thread_create(mainCode,
+        NULL, thread_name[0],
+        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+
+        thread_handler[1] = pi_thread_create(leftUartRx,
+            NULL, thread_name[1],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
+        thread_handler[2] = pi_thread_create(pttAdaptiveADCLeftCup,
+            NULL, thread_name[2],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
+        thread_handler[3] = pi_thread_create(leftButtonHandler,
+            NULL, thread_name[3],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #else
-        snprintf(thread_name[1], sizeof(thread_name[1]), "rightUartRx");
-        thread_handler[1] = pi_thread_create(rightUartRx, NULL, thread_name[1],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+        thread_handler[0] = pi_thread_create(mainCode,
+        NULL, thread_name[0],
+        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+
+        thread_handler[1] = pi_thread_create(rightUartRx,
+            NULL, thread_name[1],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
+
+        thread_handler[2] = pi_thread_create(pttAdaptiveADCRightCup,
+            NULL, thread_name[2],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
+
+        thread_handler[3] = pi_thread_create(uartTraceEventThread,
+            NULL, thread_name[3],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #endif
 
-    if (thread_handler[1] == NULL)
-    {
-        printf("Failed to create UART RX thread\n");
-        pmsis_exit(-1);
-    }
-
-    // Create Adaptive Power threads
-    #ifdef IS_LEFT_CUP
-        snprintf(thread_name[2], sizeof(thread_name[2]), "pttAdaptiveADCLeftCup");
-        thread_handler[2] = pi_thread_create(pttAdaptiveADCLeftCup, NULL, thread_name[2],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
-    #else
-        snprintf(thread_name[2], sizeof(thread_name[2]), "pttAdaptiveADCRightCup");
-        thread_handler[2] = pi_thread_create(pttAdaptiveADCRightCup, NULL, thread_name[2],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
-    #endif
-
-    if (thread_handler[2] == NULL)
-    {
-        printf("Failed to create Adaptive Power thread\n");
-        pmsis_exit(-1);
-    }
-
-    // Create Left Button Handler thread (left cup only) / UART Trace Event thread (right cup only)
-    #ifdef IS_LEFT_CUP
-        snprintf(thread_name[3], sizeof(thread_name[3]), "leftButtonHandler");
-        thread_handler[3] = pi_thread_create(leftButtonHandler, NULL, thread_name[3],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
-
-        if (thread_handler[3] == NULL)
-        {
-            printf("Failed to create Left Button Handler thread\n");
-            pmsis_exit(-1);
-        }
-    #else
-        snprintf(thread_name[3], sizeof(thread_name[3]), "uartTraceEventThread");
-        thread_handler[3] = pi_thread_create(uartTraceEventThread, NULL, thread_name[3],
-            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
-
-        if (thread_handler[3] == NULL)
-        {
-            printf("Failed to create UART Trace Event thread\n");
-            pmsis_exit(-1);
-        }
-    #endif
-
-    // Start all threads
-    for (uint8_t i = 0; i < NUM_THREADS; i++)
+    for (uint8_t i = 0; i < numberOfThreads; i++)
     {
         pi_thread_start(thread_handler[i]);
     }
 
-    // Wait for mainCode thread to complete
+    /* Waiting for a specific thread before continuing */
     pi_thread_join(thread_handler[0]);
+    LOG_PRINT("\"%s\" has finished. Continue.\n", thread_name[0]);
 
-    // Clean up all threads
-    for (uint8_t i = 0; i < NUM_THREADS; i++)
+    /* Once you run all your tasks, wait for all your childs, delete them and suspend yourself
+    * Your parent will then be able to know that you have finished and will delete you */
+    for (uint8_t i = 0; i < numberOfThreads; i++)
     {
         pi_thread_join(thread_handler[i]);
-        printf("Deleting %s\n", thread_name[i]);
+        LOG_PRINT("Deleting %s\n", pi_thread_name_get(thread_handler[i]));
         pi_thread_delete(thread_handler[i]);
     }
 
+    LOG_PRINT("Exiting\n");
     return 0;
 }
