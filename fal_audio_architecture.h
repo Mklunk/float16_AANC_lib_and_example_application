@@ -2,7 +2,8 @@
 #define __FAL_AUDIO_ARCHITECTURE_H__
 
 #include "sfu_pmsis_runtime.h"
-#include "protectedTransparencyG_L2_Descr.h"
+// TODO: Re-enable this once the protectedTransparencyG graph is generated
+// #include "protectedTransparencyG_L2_Descr.h"
 #include <stddef.h>
 
 // Forward Declarations

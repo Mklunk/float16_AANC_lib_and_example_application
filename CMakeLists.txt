@@ -23,6 +23,7 @@ LIST(APPEND TARGET_SRCS
      uartConfig.c
      volume.c
      dac.c
+     adc.c
      resetPin.c
      max17048.c
      fal_limiter.c
