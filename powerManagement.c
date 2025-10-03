@@ -10,7 +10,7 @@
 #include "max17048.h"
 
 #ifdef IS_LEFT_CUP
-#include "tone_stream.h"
+#include "tone_stream/tone_stream.h"
 extern pi_evt_t rxRightPowerOffAckTimeout;
 extern pi_evt_t rxRightPowerOffAck;
 pi_evt_t watchdogTimeout;

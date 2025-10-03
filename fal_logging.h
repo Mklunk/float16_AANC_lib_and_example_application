@@ -3,7 +3,7 @@
 
 #include "pmsis.h"
 
-// #define PRINT_MESSAGES  // Comment this out to disable printf.
+#define PRINT_MESSAGES  // Comment this out to disable printf.
 #if defined(PRINT_MESSAGES)
     #define LOG_PRINT(...) printf(__VA_ARGS__)
 #else

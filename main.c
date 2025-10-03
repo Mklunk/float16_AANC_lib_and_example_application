@@ -24,6 +24,7 @@
 #include "configurations.h"
 #include "powerManagement.h"
 #include "dac.h"
+#include "fal_logging.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
