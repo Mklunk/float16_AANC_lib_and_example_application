@@ -15,6 +15,9 @@
  */
 
 #include <stdbool.h>
+#include <stdio.h>
+
+#include "pmsis.h"
 
 #include "elevearAanc.h"
 #include "fxl6408Config.h"
@@ -312,12 +315,14 @@ void configureDac()
 #endif
 }
 
-int main(void) {
+void mainCode(void *arg)
+{
+    (void) arg;
     initializePowerCtrlHigh();
     initPinsForI2C();
     if (initFxl6408() != PI_OK) {
         printf("FXL6408 init failed\n");
-        return PI_FAIL;
+        pmsis_exit(PI_FAIL);
     }
     configureDac();
     int err = 0;
@@ -347,7 +352,7 @@ int main(void) {
     pi_open_from_conf(&clusterDevice, &clusterConf);
     if (pi_cluster_open(&clusterDevice))  {
         printf("Cluster open failed !\n\r");
-        return PI_FAIL;
+        pmsis_exit(PI_FAIL);
     }
 
     /***********************************************************************************************
@@ -477,5 +482,27 @@ int main(void) {
         }
     }
 
-    return err;
+    return;
+}
+
+int main(void)
+{
+    void *thread_handler = NULL;
+    char thread_name[16] = {0};
+
+    snprintf(thread_name, sizeof(thread_name), "mainCode");
+
+    thread_handler = pi_thread_create(mainCode, NULL, thread_name,
+        configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+    if (thread_handler == NULL)
+    {
+        printf("Failed to create mainCode thread\n");
+        pmsis_exit(-1);
+    }
+
+    pi_thread_start(thread_handler);
+    pi_thread_join(thread_handler);
+    pi_thread_delete(thread_handler);
+
+    return 0;
 }
