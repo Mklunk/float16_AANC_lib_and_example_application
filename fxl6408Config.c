@@ -1,7 +1,7 @@
 #include "fxl6408Config.h"
 #include "bsp/bsp.h"
 #include "bsp_elephant.h"  // For BSP functions
-#include "configurations.h"
+// #include "configurations.h"
 
 #ifdef IS_4_5_BOARD
 /* External BSP configuration and API (defined in devicetree) */
