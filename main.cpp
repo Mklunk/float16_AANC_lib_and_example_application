@@ -23,11 +23,11 @@ extern "C" {
 #include "build/Graph_L2_Descr.h"
 #include "sfu_pmsis_runtime.h"
 #include "dt.h"
+#include "fxl6408.h"
 }
 
 #define PDM_CLK_FREQ     ( 3072000 )
 #define TDM_SAMPLE_RATE  ( 48000 )
-#define TDM_WORD_SIZE    ( 32 )
 
 #define NUM_TDM_CHANS        ( 8 )        // Prepare 8 TDM Channels, since MCHStreamer support only TDM8
 #define NUM_ACTIVE_RX_CHANS  ( 1 )
@@ -35,12 +35,6 @@ extern "C" {
 
 #define SAI_FB           ( 0 )
 #define SAI_FF_DAC       ( 1 )
-
-#define SAI_ID               (48)
-#define SAI_SCK(itf)         (48+(itf*4)+0)
-#define SAI_WS(itf)          (48+(itf*4)+1)
-#define SAI_SDI(itf)         (48+(itf*4)+2)
-#define SAI_SDO(itf)         (48+(itf*4)+3)
 
 #define FRAME_ADVANCE 128
 
@@ -85,13 +79,6 @@ static SfuMemOut outerMicOut;
 static SfuMemOut innerMicOut;
 
 static int32_t frameCounter = 0;
-
-static void sai_pad_init(uint8_t sai_id) {
-    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SCK(sai_id)), PI_PAD_FUNC0);
-    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SDI(sai_id)), PI_PAD_FUNC0);
-    pi_pad_function_set(static_cast<pi_pad_e>(SAI_SDO(sai_id)), PI_PAD_FUNC0);
-    pi_pad_function_set(static_cast<pi_pad_e>(SAI_WS(sai_id)),  PI_PAD_FUNC0);
-}
 
 static int open_pdm_for_fb() {
     int err = 0;
