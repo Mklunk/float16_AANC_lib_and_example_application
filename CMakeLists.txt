@@ -32,6 +32,7 @@ LIST(APPEND TARGET_SRCS
      fal_limiter.c
      fal_audio_architecture.c
      fg.c
+     bluetooth.c
      tone_stream/tone_stream.c
      tone_stream/tone_stream_init.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
@@ -91,7 +92,7 @@ if(CONFIG_MUTE_FEATURE_ENABLED)
     list(APPEND APP_COMPILE_OPTIONS -DMUTE_FEATURE_ENABLED=1)
 endif()
 
-list(APPEND TARGET_CFLAGS -Wno-builtin-declaration-mismatch)
+list(APPEND TARGET_CFLAGS -Wno-builtin-declaration-mismatch -Wno-incompatible-pointer-types)
 
 list(APPEND GAPY_RUNNER_ARGS
     --flash-property=${CMAKE_CURRENT_SOURCE_DIR}/lib/aancModel_L3_Flash_Const.dat@mram:readfs_mram:files)

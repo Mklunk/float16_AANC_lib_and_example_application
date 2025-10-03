@@ -23,6 +23,7 @@
 #include "fxl6408Config.h"
 #include "configurations.h"
 #include "powerManagement.h"
+#include "dac.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -287,25 +288,6 @@ static int setup_mem_outs() {
 // }
 
 
-void configureDac()
-{
-#if defined(IS_4_2_BOARD)
-    return; // the 4.2 boards have this auto configured
-#elif defined(IS_4_5_BOARD)
-    setFxl6408PinState(DAC_EN_expandGpio, FXL6408_GPIO_OUTPUT_STATE_HIGH); // Pull Dac enable high to turn on dac
-#else // currently this means IS_4_3_BOARD and all of the 3.x boards
-    pi_pad_function_set(SPEAKER_DAC_EN, PI_PAD_FUNC1);
-    pi_gpio_flags_e flags = PI_GPIO_INPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_UP;
-    pi_gpio_pin_configure(SPEAKER_DAC_EN, flags);
-
-#if defined(IS_LEFT_CUP) && defined(IS_3_97_BOARD)
-    pi_pad_function_set(BT_DAC_EN, PI_PAD_FUNC1);
-    pi_gpio_flags_e flags_bt = PI_GPIO_INPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_UP;
-    pi_gpio_pin_configure(BT_DAC_EN, flags_bt);
-#endif
-#endif
-}
-
 void mainCode(void *arg)
 {
     (void) arg;
@@ -319,7 +301,7 @@ void mainCode(void *arg)
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
-        uartTraceEventInit();
+        // uartTraceEventInit(); // TODO: implement this function
     #endif
 
     initPinsForI2C();
