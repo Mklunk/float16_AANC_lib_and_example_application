@@ -9,6 +9,8 @@ if(NOT DEFINED ENV{GAP_SDK_HOME})
 endif()
 include($ENV{GAP_SDK_HOME}/utils/cmake/setup.cmake)
 
+set(FRAME_STEP 128)
+
 ###############################################################################
 # APP Options
 ###############################################################################
@@ -21,6 +23,7 @@ LIST(APPEND TARGET_SRCS
      audioPeriphriels.c
      graphs.c
      uartConfig.c
+     button.c
      volume.c
      dac.c
      adc.c
@@ -29,8 +32,15 @@ LIST(APPEND TARGET_SRCS
      fal_limiter.c
      fal_audio_architecture.c
      tone_stream/tone_stream.c
+     tone_stream/tone_stream_init.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/boards/src/bsp_elephant.c
+     AdcLeft_L2_Descr.c
+     AdcRight_L2_Descr.c
+     AncG_L2_Descr.c
+     protectedTransparencyG_L2_Descr.c
+     LeftMicTestG.c
+     RightMicTestG.c
 )
 
 ###############################################################################
@@ -62,8 +72,7 @@ LIST(APPEND APP_COMPILE_OPTIONS
     -DFREQ_FC=${FREQ_FC_MHZ}
     -DFREQ_SFU=${FREQ_SFU_MHZ}
     -DVOLTAGE=${CONFIG_VOLTAGE}
-    -DCONFIG_DRIVER_FXL6408
-    -DPAD_FXL6408_EVK_3V3=PI_PAD_000
+    -DFRAME_STEP=${FRAME_STEP}
 )
 
 ###############################################################################
@@ -97,7 +106,14 @@ if(CONFIG_COMPILE_LEFT_CUP)
     target_compile_options(${TARGET_NAME} PRIVATE -DIS_LEFT_CUP=1)
 endif()
 
+set(GRAPH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/graphs)
 sfu_add_graphs(${TARGET_NAME} SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Graph.src)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/AncG.src OUTPUT_FILES AncG_L2_Descr)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/AdcLeft.src OUTPUT_FILES AdcLeft_L2_Descr)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/AdcRight.src OUTPUT_FILES AdcRight_L2_Descr)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/protectedTransparencyG.src OUTPUT_FILES protectedTransparencyG_L2_Descr)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/LeftMicTestG.src OUTPUT_FILES LeftMicTestG_L2_Descr)
+sfu_add_graphs(${TARGET_NAME} SOURCE ${GRAPH_DIR}/RightMicTestG.src OUTPUT_FILES RightMicTestG_L2_Descr)
 
 target_link_libraries(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lib/libElevearAanc.a")
 target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lib")

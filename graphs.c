@@ -984,7 +984,7 @@ pi_err_t SFUStartNewGraph(pi_sfu_graph_t* modeGraph, pi_sfu_graph_t* tdmGraph)
     pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000);
     denoise_enqueue_mem_out_transfers();
     denoise_enqueue_mem_in_transfers();
-    enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], &modeGraph, limiterMemOutSfuFcBuffers[0]);        
+    enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], &modeGraph, limiterMemOutSfuFcBuffers[0]);
     enqueue_limiter_mem_in_transfers(limiterMemInPort[0], &modeGraph, limiterMemInFcSfuBuffers[0]);
     pi_sfu_graph_load(modeGraph);
     
@@ -1008,7 +1008,7 @@ pi_err_t SFUStartNewGraphMicTest(pi_sfu_graph_t* modeGraph, pi_sfu_graph_t* tdmG
     pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000);
     denoise_enqueue_mem_out_transfers();
     denoise_enqueue_mem_in_transfers();
-    enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], &modeGraph, limiterMemOutSfuFcBuffers[0]);        
+    enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], &modeGraph, limiterMemOutSfuFcBuffers[0]);
     enqueue_limiter_mem_in_transfers(limiterMemInPort[0], &modeGraph, limiterMemInFcSfuBuffers[0]);
 
     if (tdmGraphCase != RouteBoomMic && tdmGraphCase != Pinna)

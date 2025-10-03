@@ -1,0 +1,165 @@
+SFU_CreateGraph("AdcLeft");
+Defines:
+    CIC_N = 8; CIC_M = 1; CIC_R = 8; CIC_Shift = 0;
+Filters:
+    Modulator_Lin = 
+    {
+        CRFB_INT,  
+        {
+            5540,       70669,  458739,    2098672,    4665325, -8388608,
+            -5540,     -70669, -458739,    -2098672,   -4665325,
+            -4248414,  -1500259,
+            -23, -23, -8, -8,
+            67108864, -67108864           
+        }
+    };
+
+    Lim1 =
+    {
+        LIMITER,
+        {   
+        //  GSm0, GSm1
+            8304722, 83885,     // gain smooth
+        //  ESmU0,   ESmU1
+            4194304, 4194304,   // envelope smooth up
+        //  ESmD0,   ESmD1
+            8367636, 20971,     // envelope smooth down
+        //  KLow     KUp
+            4996776, 14082828, // knee thresholds (9dB)
+        //  HC0      HC1        HC2        HC3         HC4        HC5
+            8825263, -60131372, 165356217, -226595183, 138739640, 3282384 // knee coeffs
+        }
+    };
+    
+    VOLUME_FILTER =
+    {
+        FIR, {1, 0, 1, {0}, 0}
+    };
+
+Nodes:
+    boomMic =           Node(STREAM_IN.0);
+    bluetooth =         Node(STREAM_IN.1);
+    radio =             Node(STREAM_IN.2);
+    extRadio =          Node(STREAM_IN.3);
+
+    extRadioSplit =     Node(SPLITTER.0, 2); 
+    extCableOutNorm =          Node(NORMSAT.0);
+
+
+    boomVol =           Node(GFU.(0), VOLUME_FILTER);
+    audioCableVol =     Node(GFU.(0), VOLUME_FILTER);
+    bluetoothVol =      Node(GFU.(0), VOLUME_FILTER);
+    radioVol =          Node(GFU.(0), VOLUME_FILTER);
+    extRadioVol =       Node(GFU.(0), VOLUME_FILTER);
+    toneVol =           Node(GFU.(0), VOLUME_FILTER);
+    tdmBoomVol =        Node(GFU.(0), VOLUME_FILTER);
+    tdmPdmVol =         Node(GFU.(0), VOLUME_FILTER);
+
+    boomSplit =         Node(SPLITTER.0, 2); 
+    boomNorm =          Node(NORMSAT.0);
+    boomMicOutput =     Node(PDM_OUT, 4, Modulator_Lin);
+    boomTdmOut =        Node(STREAM_OUT.0);
+
+    toneMemIn =     Node(MEM_IN.1);
+    
+    btSplit =       Node(SPLITTER.0, 2); 
+    btTdmOut =      Node(STREAM_OUT.1);
+    
+    tdmMemOutMixer =    Node(MIXER.0, 4);
+    pdmOutMixer =       Node(MIXER.0, 2);
+    tdmMemOut =         Node(MEM_OUT.0);
+
+    TesterMicMemIn = Node(MEM_IN.2);
+    BtandTester_Mixer =    Node(MIXER.0, 2); // todo add volume mutes
+
+Configure:
+    boomMic.Frequency =     48000;
+    bluetooth.Frequency =   48000;
+    radio.Frequency =       48000;
+    extRadio.Frequency =    48000;
+    TesterMicMemIn.Frequency = 48000;
+
+    // 16 bits, 48khz
+    toneMemIn.Frequency = 48000;
+    toneMemIn.DataSize = 1;
+
+    extRadioVol.VolumeEnable = 1;
+    extRadioVol.Volume = 6;  // Volume ID is 6
+    radioVol.VolumeEnable = 1;
+    radioVol.Volume = 7;  // Volume ID is 7
+    boomVol.VolumeEnable = 1;
+    boomVol.Volume = 8;  // Volume ID is 8
+    bluetoothVol.VolumeEnable = 1;
+    bluetoothVol.Volume = 9;  // Volume ID is 9
+    audioCableVol.VolumeEnable = 1;
+    audioCableVol.Volume = 10;  // Volume ID is 10
+    tdmBoomVol.VolumeEnable = 1;
+    tdmBoomVol.Volume = 11;  // Volume ID is 11
+    tdmPdmVol.VolumeEnable = 1;
+    tdmPdmVol.Volume = 12;  // Volume ID is 12
+    toneVol.VolumeEnable = 1;
+    toneVol.Volume = 13;  // Volume ID is 13
+
+    boomNorm.EnableSat =    1;
+    boomNorm.Precision =    31;
+    boomNorm.Scaling =      -6;
+
+    extCableOutNorm.EnableSat =    1;
+    extCableOutNorm.Precision =    23;
+    extCableOutNorm.Scaling =      0;
+
+    boomMic.Clock                        = CLK_AUD0;
+    bluetooth.Clock                        = CLK_AUD0;
+    radio.Clock                        = CLK_AUD0;
+    extRadio.Clock                        = CLK_AUD0;
+    TesterMicMemIn.Clock                        = CLK_AUD0;
+
+    // Make sure the tone does not block the graph
+    tdmMemOutMixer.3.Blocking = 0;
+    tdmMemOutMixer.3.InScaling = 12;
+
+    // BtandTester_Mixer.0.Blocking = 0; // Do NOT add this in, breaks everything and makes loud bad noise
+    BtandTester_Mixer.1.Blocking = 0;
+
+Connects:
+    
+    Connect(boomMic, boomNorm);
+    Connect(boomNorm, boomSplit);
+    Connect(bluetooth, btSplit);
+    Connect(extRadio,  extRadioSplit);
+
+    // Send audio to right cup via SAI2 DO
+    // Connect(boomSplit.0,    boomTdmOut); 
+    Connect(btSplit.0,      btTdmOut);
+
+    Connect(boomSplit.0, tdmBoomVol);
+    Connect(tdmBoomVol, BtandTester_Mixer.0);  
+    Connect(TesterMicMemIn, tdmPdmVol);   
+    Connect(tdmPdmVol, BtandTester_Mixer.1);   
+    Connect(BtandTester_Mixer,   boomTdmOut);
+
+    // Normalize and output boom audio to bt module
+    //Connect(boomSplit.1, boomNorm);
+    Connect(boomSplit.1, boomVol);
+    Connect(boomVol, pdmOutMixer.1);
+    Connect(extRadioSplit.1, audioCableVol);
+    Connect(audioCableVol, pdmOutMixer.0);
+    Connect(pdmOutMixer, extCableOutNorm);
+    Connect(extCableOutNorm, boomMicOutput);
+
+    //Connect(denoisedBoomSplitter.1, boomMicOutput);
+
+    // Add volume filters so that I can turn off some of the audios when we don't want one to output
+    Connect(btSplit.1, bluetoothVol);    
+    Connect(radio,     radioVol);    
+    Connect(extRadioSplit.0,  extRadioVol);
+    Connect(toneMemIn, toneVol);
+    
+    // Mix together and send audio out to the mode graphs
+    Connect(bluetoothVol, tdmMemOutMixer.0);    
+    Connect(radioVol,     tdmMemOutMixer.1);    
+    Connect(extRadioVol,  tdmMemOutMixer.2);   
+    Connect(toneVol, tdmMemOutMixer.3);
+    Connect(tdmMemOutMixer, tdmMemOut);       
+
+SFU_CloseGraph();
