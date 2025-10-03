@@ -1,0 +1,100 @@
+# Copyright (c) 2023 GreenWaves Technologies
+# All rights reserved
+
+menu "AANC Application Configuration"
+
+    comment "Hardware Configuration"
+
+    choice CUP_SELECTION
+        prompt "Cup Selection"
+        default COMPILE_RIGHT_CUP
+
+        config COMPILE_LEFT_CUP
+            bool "Left Cup"
+
+        config COMPILE_RIGHT_CUP
+            bool "Right Cup"
+
+    endchoice
+
+    comment "Feature Configuration"
+
+    choice COMPILE_AANC
+        prompt "Compile Adaptive ANC"
+        default WITH_AANC
+
+        config WITHOUT_AANC
+            bool "Without AANC"
+
+        config WITH_AANC
+            bool "With AANC"
+
+    endchoice
+
+    choice QUANT_TYPE
+        prompt "Quantization Type"
+        default FP16
+
+        config FP16
+            bool "FP16"
+            select CNN_SQ8
+            select CNN_FP16
+
+        config BFP16
+            bool "BFP16"
+            select CNN_SQ8
+            select CNN_FP16
+
+        config FP16MIXED
+            bool "Mixed FP16-INT8"
+            select CNN_SQ8
+            select CNN_FP16
+
+        config FP16NE16MIXED
+            bool "Mixed FP16-INT8 NE16"
+            select CNN_SQ8
+            select CNN_FP16
+            select CNN_NE16
+
+    endchoice
+
+    comment "Performance Configuration"
+
+    config VOLTAGE
+        int "GAP9 Voltage (mV)"
+        default 800
+        range 650 800
+
+    config FREQ_FC
+        int "FC Frequency (Hz)"
+        default 150000000
+        range 50000000 370000000
+
+    config FREQ_SFU
+        int "SFU Frequency (Hz)"
+        default 150000000
+        range 50000000 370000000
+
+    config FREQ_PE
+        int "PERIPH Frequency (Hz)"
+        default 150000000
+        range 50000000 370000000
+
+    config FREQ_CL
+        int "CLUSTER Frequency (Hz)"
+        default 150000000
+        range 50000000 370000000
+
+    comment "Optional Features"
+
+    config BT_ENABLED
+        bool "Bluetooth Enable"
+        default n
+
+    config MUTE_FEATURE_ENABLED
+        bool "Mute Feature Enable"
+        default n
+
+endmenu
+
+source "$(GAP_SDK_HOME)/utils/kconfig/Kconfig"

@@ -4,8 +4,8 @@
 // ************ Overall Code Config *************************************
 #include "fal_logging.h"
 // Set firmware to be for Left or Right cup
-    // GO TO MENUCONFIG->Elephant Menu->Cup Selection to choose cup //
-    #define IS_LEFT_CUP
+    // GO TO sdk.config->Cup Selection to choose cup (CONFIG_COMPILE_LEFT_CUP or CONFIG_COMPILE_RIGHT_CUP)
+    // IS_LEFT_CUP is now defined via Kconfig in CMakeLists.txt
 
 // Sets the board version. The code will default to the most recent board version (rn 3.9), but if the below line is uncommented it will instead initialize peripherials required for 3.7. 
 // #define IS_3_7_BOARD    // To set code to work with the 3.7 board uncomment this
