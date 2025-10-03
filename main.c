@@ -29,6 +29,9 @@
 #include "uartConfig.h"
 #include "fg.h"
 #include "volume.h"
+#include "button.h"
+#include "adaptivePower.h"
+#include "adc.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -698,10 +701,13 @@ int main(void)
         #endif
     #endif
 
+    // Initialize PTT thread notification before creating threads
+    configurePttThreadNotification();
+
     #ifdef IS_LEFT_CUP
-        #define NUM_THREADS 2
+        #define NUM_THREADS 3
     #else
-        #define NUM_THREADS 2
+        #define NUM_THREADS 3
     #endif
 
     void *thread_handler[NUM_THREADS] = {NULL};
@@ -731,6 +737,23 @@ int main(void)
     if (thread_handler[1] == NULL)
     {
         printf("Failed to create UART RX thread\n");
+        pmsis_exit(-1);
+    }
+
+    // Create Adaptive Power threads
+    #ifdef IS_LEFT_CUP
+        snprintf(thread_name[2], sizeof(thread_name[2]), "pttAdaptiveADCLeftCup");
+        thread_handler[2] = pi_thread_create(pttAdaptiveADCLeftCup, NULL, thread_name[2],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+    #else
+        snprintf(thread_name[2], sizeof(thread_name[2]), "pttAdaptiveADCRightCup");
+        thread_handler[2] = pi_thread_create(pttAdaptiveADCRightCup, NULL, thread_name[2],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+    #endif
+
+    if (thread_handler[2] == NULL)
+    {
+        printf("Failed to create Adaptive Power thread\n");
         pmsis_exit(-1);
     }
 
