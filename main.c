@@ -16,6 +16,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdatomic.h>
 
 #include "pmsis.h"
 
@@ -25,12 +26,19 @@
 #include "powerManagement.h"
 #include "dac.h"
 #include "fal_logging.h"
+#include "uartConfig.h"
+#include "fg.h"
+#include "volume.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
 #include "sfu_pmsis_runtime.h"
 #include "dt.h"
 #include "fxl6408.h"
+
+#ifdef IS_LEFT_CUP
+    #include "tone_stream/tone_stream.h"
+#endif
 
 #define PDM_CLK_FREQ     ( 3072000 )
 #define TDM_SAMPLE_RATE  ( 48000 )
@@ -85,6 +93,42 @@ static SfuMemOut outerMicOut;
 static SfuMemOut innerMicOut;
 
 static int32_t frameCounter = 0;
+
+// UART-related event declarations
+pi_evt_t systemSetupComplete;
+pi_evt_t mainEvt;
+
+#ifdef IS_LEFT_CUP
+    extern atomic_int rightUartToneFlag;
+    extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
+
+    // Forward declarations for tone prompt enums (from elephantMain.c)
+    // These are the tone prompt IDs that are referenced in leftUartRx
+    #define PercentFullCharge 0
+    #define Percent50 1
+    #define Percent25 2
+    #define PercentLowBattery 3
+    #define PttStart 4
+    #define PttEnd 5
+#else
+    extern atomic_int rightUartToneFlag;
+    extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
+    extern pi_evt_t rxLeftAck;
+    extern pi_evt_t rxLeftAckTimeout;
+    extern volatile int leftAckRx;
+    extern pi_evt_t uartTraceEventTask;
+
+    // Stub forward declarations for functions not yet implemented in this codebase
+    void wakeUpRadio(void) { LOG_PRINT("wakeUpRadio() stub\n"); }
+    void changeRadioChannel(uint8_t channel) { LOG_PRINT("changeRadioChannel(%u) stub\n", channel); }
+    void modeSwitch(uint8_t graphNum) { LOG_PRINT("modeSwitch(%u) stub\n", graphNum); }
+    void startNewSubMode(SubMode mode) { LOG_PRINT("startNewSubMode(%u) stub\n", mode); }
+    void sendBootBattPercent(void) { LOG_PRINT("sendBootBattPercent() stub\n"); }
+
+    // Trace event stubs
+    #define MODE_TRACE 0
+    void addUartTraceEventToQueue(int trace) { LOG_PRINT("addUartTraceEventToQueue(%d) stub\n", trace); }
+#endif
 
 static int open_pdm_for_fb() {
     int err = 0;
@@ -288,6 +332,173 @@ static int setup_mem_outs() {
 //     return 0;
 // }
 
+#ifdef IS_LEFT_CUP
+void leftUartRx()
+{
+    pi_evt_wait(&systemSetupComplete);
+
+    int ct=0;
+	while (1)
+    {
+        pi_evt_sig_init(&mainEvt);
+        pi_evt_wait(&mainEvt);
+
+        int pcTestCaseStatusCheck = getPCTestCaseStatus();
+        setPCTestCaseStatus(RegularOperation_noFGTest);
+        if (pcTestCaseStatusCheck != RegularOperation_noFGTest)
+        {
+            startFGTestCase(pcTestCaseStatusCheck);
+        }
+
+        BatteryVoltagePercent_uart battPercentCheck = getBattPercent();
+        if (battPercentCheck != NoChange_uart)
+        {
+            switch (battPercentCheck)
+            {
+            case FullCharge_uart:
+                triggerVoicePrompt(PercentFullCharge);
+                break;
+            case Percent50_uart:
+                triggerVoicePrompt(Percent50);
+                break;
+            case Percent25_uart:
+                triggerVoicePrompt(Percent25);
+                break;
+            case PercentLowBattery_uart:
+                triggerVoicePrompt(PercentLowBattery);
+                powerOffBoard();
+                break;
+            default:
+                break;
+            }
+            setBattPercent(NoChange_uart);
+        }
+
+        int rightToneFlagCheck = atomic_load(&rightUartToneFlag);
+        if (rightToneFlagCheck == PttReleased)
+        {
+            // pi_sfu_volume_set(TONE_VOL_ID, getAudioTaperValue(10), -20);
+            ct=0; // todo only set if wakeword
+            triggerVoicePrompt(PttStart); // I flipped the tones for ptt start and stop bc i think it sounds better this way.
+            atomic_store(&rightUartToneFlag, ToneTriggerNeutral);
+        }
+        else if (rightToneFlagCheck == PttFirstPressed)
+        {
+            triggerVoicePrompt(PttEnd);
+            // pi_sfu_volume_set(TONE_VOL_ID, getAudioTaperValue(3), -20);
+            atomic_store(&rightUartToneFlag, PttPressed);
+        }
+
+        #ifdef WAKEWORD
+        else if (rightToneFlagCheck == PttPressed)
+        {
+            ct++;
+            if (ct%240==0)
+            {
+                ct=0;
+                pi_sfu_volume_set(TONE_VOL_ID, getAudioTaperValue(3), -20);
+                triggerVoicePrompt(PttEnd);
+                pi_sfu_volume_set(TONE_VOL_ID, getAudioTaperValue(6), -20);
+                triggerVoicePrompt(PttEnd);
+            }
+        }
+        #endif
+    };
+}
+#else
+void rightUartRx()
+{
+	while (1)
+    {
+		pi_evt_sig_init(&mainEvt);
+		pi_evt_wait(&mainEvt);
+
+        int pcTestCaseStatusCheck = getPCTestCaseStatus();
+        setPCTestCaseStatus(RegularOperation_noFGTest);
+        if (pcTestCaseStatusCheck != RegularOperation_noFGTest)
+        {
+            startFGTestCase(pcTestCaseStatusCheck);
+        }
+        else
+        {
+            uint8_t uartCmd = uartRxParseBufferUart0[1];
+            uint8_t uartSubCmd = uartRxParseBufferUart0[2];
+
+            if (uartCmd == HeadsetVolume)
+            {
+                setCurrentVolume(uartSubCmd); // todo this only sets runtimeVolumeState = volume; need to actually do something w that
+                // setRadioVolume(getCurrentVolume());
+                // pi_sfu_volume_set(SYSTEM_VOL_ID, getAudioTaperValue(getCurrentVolume()), -20);
+            }
+            else if (uartCmd == GraphSwitch)
+            {
+                addUartTraceEventToQueue(MODE_TRACE);
+                pi_evt_push(&uartTraceEventTask);
+
+                uint8_t graphNum = uartSubCmd;
+                modeSwitch(graphNum);
+            }
+            else if (uartCmd == Bluetooth_uart)
+            {
+                LOG_PRINT("Pair bluetooth mode!\n");
+            }
+            else if (uartCmd == RadioBtnReset)
+            {
+                // sleepRadio();
+                pi_time_wait_us(0.5E6);
+                wakeUpRadio();
+                pi_time_wait_us(0.5E6);
+            }
+            else if (uartCmd == MuteOn)
+            {
+                // sleepRadio();
+                powerOffBoard();
+            }
+            else if (uartCmd == MuteOff)
+            {
+                uint8_t graphNum = uartSubCmd;
+                // this will need to restart all peripherals
+            }
+            else if (uartCmd == RadioChannel)
+            {
+                uint8_t channelNum = uartSubCmd;
+                changeRadioChannel(channelNum);
+            }
+            else if (uartCmd == Ack)
+            {
+                leftAckRx = uartSubCmd+1;
+                pi_evt_cancel_delayed_us(&rxLeftAckTimeout); // Cancel timeout event
+                pi_evt_push(&rxLeftAck);
+            }
+            else if (uartCmd == TdmVolumeConfig)
+            {
+                subMode = uartSubCmd;
+                startNewSubMode(subMode);
+            }
+            else if (uartCmd == PowerStatus)
+            {
+                if (uartSubCmd == PowerOff)
+                {
+                    powerOffBoard();
+                    sendUartH2H(PowerStatus, PowerOff); // send h2h message for board power off
+
+                }
+            }
+            else if (uartCmd == UnhandledButtonPress)
+            {
+                LOG_PRINT("Unhandled button press.\n");
+            }
+            else if (uartCmd == RequestBootBatteryPercent)
+            {
+                // Respond with battery level if sensor is ready
+                sendBootBattPercent();
+            }
+            else {  LOG_PRINT("ERROR, Unexpected Uart Cmd: %u\n", uartCmd); }
+
+        }
+    }
+}
+#endif
 
 void mainCode(void *arg)
 {
@@ -304,6 +515,9 @@ void mainCode(void *arg)
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         // uartTraceEventInit(); // TODO: implement this function
     #endif
+
+    // Initialize systemSetupComplete event
+    pi_evt_sig_init(&systemSetupComplete);
 
     initPinsForI2C();
     if (initFxl6408() != PI_OK) {
@@ -402,10 +616,16 @@ void mainCode(void *arg)
     pi_sfu_graph_load(sfu_graph);
     
     printf("Startup complete.\n");
-    
+
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-    
+
     elevearAancInit(sfu_graph, Graph_feedforwardFilter1);
+
+    // Configure UART for H2H communication
+    uartConfigure(0);
+
+    // Signal that system setup is complete (for UART threads)
+    pi_evt_push(&systemSetupComplete);
 
     while(1) {
         pi_evt_wait(&outerMicOut.frameReadyEvent);
@@ -473,22 +693,58 @@ void mainCode(void *arg)
 
 int main(void)
 {
-    void *thread_handler = NULL;
-    char thread_name[16] = {0};
+    #ifdef IS_LEFT_CUP
+        #define NUM_THREADS 2
+    #else
+        #define NUM_THREADS 2
+    #endif
 
-    snprintf(thread_name, sizeof(thread_name), "mainCode");
+    void *thread_handler[NUM_THREADS] = {NULL};
+    char thread_name[NUM_THREADS][20] = {0};
 
-    thread_handler = pi_thread_create(mainCode, NULL, thread_name,
-        configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
-    if (thread_handler == NULL)
+    // Create mainCode thread
+    snprintf(thread_name[0], sizeof(thread_name[0]), "mainCode");
+    thread_handler[0] = pi_thread_create(mainCode, NULL, thread_name[0],
+        configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 2);
+    if (thread_handler[0] == NULL)
     {
         printf("Failed to create mainCode thread\n");
         pmsis_exit(-1);
     }
 
-    pi_thread_start(thread_handler);
-    pi_thread_join(thread_handler);
-    pi_thread_delete(thread_handler);
+    // Create UART RX thread
+    #ifdef IS_LEFT_CUP
+        snprintf(thread_name[1], sizeof(thread_name[1]), "leftUartRx");
+        thread_handler[1] = pi_thread_create(leftUartRx, NULL, thread_name[1],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+    #else
+        snprintf(thread_name[1], sizeof(thread_name[1]), "rightUartRx");
+        thread_handler[1] = pi_thread_create(rightUartRx, NULL, thread_name[1],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+    #endif
+
+    if (thread_handler[1] == NULL)
+    {
+        printf("Failed to create UART RX thread\n");
+        pmsis_exit(-1);
+    }
+
+    // Start all threads
+    for (uint8_t i = 0; i < NUM_THREADS; i++)
+    {
+        pi_thread_start(thread_handler[i]);
+    }
+
+    // Wait for mainCode thread to complete
+    pi_thread_join(thread_handler[0]);
+
+    // Clean up all threads
+    for (uint8_t i = 0; i < NUM_THREADS; i++)
+    {
+        pi_thread_join(thread_handler[i]);
+        printf("Deleting %s\n", thread_name[i]);
+        pi_thread_delete(thread_handler[i]);
+    }
 
     return 0;
 }
