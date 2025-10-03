@@ -507,11 +507,6 @@ void mainCode(void *arg)
     (void) arg;
 
     #ifdef IS_LEFT_CUP
-
-        #ifdef IS_4_5_BOARD
-        initializeWatchdog();
-        initializePowerCtrlHigh(); // Mode Button is pressed, that pulls the power latch low which powers the board. After boot, pull the power ctrl (gpio 35) high to keep the board powered. Then a mode button press only affects the gpio. TO power off, pull power_ctrl low.
-        #endif
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
@@ -695,6 +690,14 @@ void mainCode(void *arg)
 
 int main(void)
 {
+    #ifdef IS_LEFT_CUP
+        #ifdef IS_4_5_BOARD
+        pi_pad_function_set(POWER_CTRL,  PI_PAD_FUNC1);
+        pi_gpio_pin_configure(POWER_CTRL, PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN);
+        pi_gpio_pin_write(POWER_CTRL, 1);
+        #endif
+    #endif
+
     #ifdef IS_LEFT_CUP
         #define NUM_THREADS 2
     #else
