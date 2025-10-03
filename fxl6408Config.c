@@ -1,5 +1,4 @@
 #include "fxl6408Config.h"
-#include "fxl6408.h"
 #include "bsp/bsp.h"
 #include "bsp_elephant.h"  // For BSP functions
 #include "configurations.h"

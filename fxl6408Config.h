@@ -1,5 +1,5 @@
-#ifndef FXL6408_H
-#define FXL6408_H
+#ifndef FXL6408_CONFIG_H
+#define FXL6408_CONFIG_H
 
 #include "pmsis.h"
 
@@ -16,4 +16,4 @@ static void poll_fxl6408_gpio_signals();
 }
 #endif
 
-#endif /* FXL6408_H */
+#endif /* FXL6408_CONFIG_H */
