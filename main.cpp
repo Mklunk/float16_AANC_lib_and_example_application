@@ -121,6 +121,16 @@ static inline pi_gpio_flags_e operator|(pi_gpio_flags_e a, pi_gpio_flags_e b) {
     return static_cast<pi_gpio_flags_e>(static_cast<int>(a) | static_cast<int>(b));
 }
 
+static void initializePowerCtrlHigh()
+{
+#ifdef POWER_CTRL
+    pi_pad_function_set(POWER_CTRL, PI_PAD_FUNC1);
+    pi_gpio_flags_e flags = PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN;
+    pi_gpio_pin_configure(static_cast<pi_gpio_e>(POWER_CTRL), flags);
+    pi_gpio_pin_write(static_cast<pi_gpio_e>(POWER_CTRL), 1);
+#endif
+}
+
 
 static int open_pdm_for_ff_and_dac() {
     int err = 0;
@@ -306,6 +316,7 @@ void configureDac()
 }
 
 int main(void) {
+    initializePowerCtrlHigh();
     initPinsForI2C();
     if (initFxl6408() != PI_OK) {
         printf("FXL6408 init failed\n");
