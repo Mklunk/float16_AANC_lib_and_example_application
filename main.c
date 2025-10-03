@@ -22,6 +22,7 @@
 #include "elevearAanc.h"
 #include "fxl6408Config.h"
 #include "configurations.h"
+#include "powerManagement.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -318,7 +319,19 @@ void configureDac()
 void mainCode(void *arg)
 {
     (void) arg;
-    initializePowerCtrlHigh();
+
+    #ifdef IS_LEFT_CUP
+
+        #ifdef IS_4_5_BOARD
+        initializeWatchdog();
+        initializePowerCtrlHigh(); // Mode Button is pressed, that pulls the power latch low which powers the board. After boot, pull the power ctrl (gpio 35) high to keep the board powered. Then a mode button press only affects the gpio. TO power off, pull power_ctrl low.
+        #endif
+        LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
+    #else
+        LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
+        uartTraceEventInit();
+    #endif
+
     initPinsForI2C();
     if (initFxl6408() != PI_OK) {
         printf("FXL6408 init failed\n");
@@ -367,11 +380,6 @@ void mainCode(void *arg)
     pi_time_wait_us(30000);
 
     printf("Hello again!\n");
-#ifdef IS_LEFT_CUP
-    printf("Running on LEFT CUP\n");
-#else
-    printf("Running on RIGHT CUP\n");
-#endif
 
     /***********************************************************************************************
      * Configure OS task that will be used to trigger processing of chunk received from MEM_OUT.
