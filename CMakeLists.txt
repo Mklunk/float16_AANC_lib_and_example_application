@@ -10,6 +10,7 @@ include($ENV{GAP_SDK_HOME}/utils/cmake/setup.cmake)
 LIST(APPEND TARGET_SRCS
      $ENV{SFU_RUNTIME}/sfu_pmsis_runtime.c
      $ENV{SFU_RUNTIME}/SFU_RT.c
+     fxl6408.c
      main.cpp
 )
 
