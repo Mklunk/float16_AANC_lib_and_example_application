@@ -16,6 +16,7 @@
 
 #include "elevearAanc.h"
 #include "fxl6408Config.h"
+#include "configurations.h"
 
 extern "C" {
 #include "bsp/bsp.h"
