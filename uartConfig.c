@@ -34,6 +34,7 @@ uint8_t uartUseFastClk_ = 1;
     atomic_int rightUartToneFlag = ToneTriggerNeutral;
     atomic_int battPercent = PreBootVal_uart;
 #else // Right Cup
+    atomic_int rightUartToneFlag = ToneTriggerNeutral;
     struct pi_device uartUsbc;
     pi_evt_t waitRxUsbc, waitTxUsbc;
     extern pi_evt_t uartRxFlasherCmdEvt;

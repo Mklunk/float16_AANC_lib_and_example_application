@@ -41,6 +41,8 @@
 
 #ifdef IS_LEFT_CUP
     #include "tone_stream/tone_stream.h"
+    #include "bluetooth.h"
+    #include "graphs.h"
 #endif
 
 #define PDM_CLK_FREQ     ( 3072000 )
@@ -100,21 +102,16 @@ static int32_t frameCounter = 0;
 // UART-related event declarations
 pi_evt_t systemSetupComplete;
 pi_evt_t mainEvt;
+SubMode subMode = AllOn;
 
 #ifdef IS_LEFT_CUP
+    pi_evt_t subMenuTimeout;
+    pi_evt_t radioCmdRespTimeout;
     pi_evt_t rxRightPowerOffAck;
     pi_evt_t rxRightPowerOffAckTimeout;
-    extern atomic_int rightUartToneFlag;
-    extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
 
-    // Forward declarations for tone prompt enums (from elephantMain.c)
-    // These are the tone prompt IDs that are referenced in leftUartRx
-    #define PercentFullCharge 0
-    #define Percent50 1
-    #define Percent25 2
-    #define PercentLowBattery 3
-    #define PttStart 4
-    #define PttEnd 5
+    HeadphoneButtonState headphoneButtonState = DEFAULT;
+    uint8_t radioVolume = 3;
 #else
     extern atomic_int rightUartToneFlag;
     extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
@@ -410,6 +407,528 @@ void leftUartRx()
         #endif
     };
 }
+
+void startNewSubMode(SubMode mode)
+{
+    switch (mode)
+    {
+        case BtOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, BtOn);
+            #else
+                // sleepRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(BtOn_tone);
+            #endif
+
+            break;
+        case RadioOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, RadioOn);
+            #else
+                // wakeUpRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(RadioOn_tone);
+            #endif
+            break;
+        case ExtRadioOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, ExtRadioOn);
+            #else
+                // sleepRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(ExtRadioOn_tone);
+            #endif
+            break;
+        case AllOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, AllOn);
+            #else
+                // wakeUpRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(AllOn_tone);
+            #endif
+            break;
+        #if defined(WAKEWORD) && !defined(IS_LEFT_CUP)
+        case AllOnWithWW:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, AllOnWithWW);
+            #else
+                // wakeUpRadio();
+            #endif
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+            LOG_PRINT("Now all are on with ww\n");
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(AllOn_tone);
+                triggerVoicePrompt(RadioOn_tone);
+            #endif
+            break;
+        #endif
+        default:
+            break;
+    }
+}
+
+void modeSwitch(uint8_t graphNum)
+{
+    #ifdef IS_LEFT_CUP
+        // Acquire lock to prevent tones from playing during graph switch
+        toneGraphLock_acquire();
+
+        switchGraph();
+        sendUartH2H(GraphSwitch, getCurGraphNum());
+    #else
+        if (isFGTestActive())
+        {
+            FGTestEnd();
+        }
+
+        switch (graphNum)
+        {
+        case 0:
+            setCurGraph(ANC_GRAPH);
+            break;
+        case 1:
+            setCurGraph(TRANSPARENCY_GRAPH);
+            break;
+        default:
+            LOG_PRINT("ERROR, Graph number %u not handled!\n", graphNum);
+            break;
+        }
+    #endif
+
+    prepSFUForGraphSwitch(getGraph(PREV_GRAPH), getGraph(TDM_GRAPH));
+    SFUStartNewGraph(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+
+    #ifdef IS_LEFT_CUP
+        // Release lock after graph switch completes
+        toneGraphLock_release();
+
+        switch (getCurGraphNum())
+        {
+        case 0:
+            triggerVoicePrompt(AncMode_tone);
+            break;
+        case 1:
+            triggerVoicePrompt(TransparencyMode_tone);
+            break;
+        default:
+            LOG_PRINT("ERROR, Graph number %u not handled!\n", getCurGraphNum());
+            break;
+        }
+    #endif
+
+}
+
+// #define IS_LEFT_CUP
+#ifdef IS_LEFT_CUP
+
+#define SUBMENU_TIMEOUT_WAIT (5E6)
+#define RADIO_RESP_TIMEOUT_WAIT (8E6)
+
+static uint16_t curRadioChannel = 1;
+
+uint16_t getCurRadioChannel()
+{
+    return curRadioChannel;
+}
+
+void setCurRadioChannel(uint16_t newVal)
+{
+    curRadioChannel = newVal;
+}
+
+void subMenuTimeoutCallback(void *arg)
+{
+    headphoneButtonState = DEFAULT;
+    triggerVoicePrompt(ExitingMenu_tone);
+}
+
+void radioCmdRespTimeoutCallback(void *arg)
+{
+    rightRadioChannelResp = RADIO_RESPONSE_TIMEOUT;
+    pi_evt_push(&rxRightChannelResp);
+}
+
+void handleRadioChannelChange(int prevChannelNum)
+{
+    // send channel change cmd
+    sendUartH2H(RadioChannel, getCurRadioChannel());
+
+    pi_evt_sig_init(&rxRightChannelResp);
+    pi_evt_callback_no_irq_init(&radioCmdRespTimeout, radioCmdRespTimeoutCallback, NULL);
+    pi_evt_push_delayed_us(&radioCmdRespTimeout, RADIO_RESP_TIMEOUT_WAIT);
+
+    pi_evt_wait(&rxRightChannelResp);
+    pi_evt_cancel_delayed_us(&radioCmdRespTimeout);
+
+    switch (rightRadioChannelResp)
+    {
+        case NO_RADIO_RESPONSE_SET:
+        case NO_RADIO_RESPONSE_GET:
+            triggerVoicePrompt(Percent25);
+            setCurRadioChannel(prevChannelNum);
+            break;
+        case CHANNEL_SET_ERR:
+        case CHANNEL_GET_ERR:
+            triggerVoicePrompt(Percent50);
+            setCurRadioChannel(prevChannelNum);
+            break;
+        case RADIO_RESPONSE_TIMEOUT:
+            triggerVoicePrompt(BtOn_tone);
+            setCurRadioChannel(prevChannelNum);
+            break;
+        case CHANNEL_SET_1:
+        case CHANNEL_SET_2:
+        case CHANNEL_SET_3:
+        case CHANNEL_SET_4:
+        case CHANNEL_SET_5:
+        case CHANNEL_SET_6:
+        case CHANNEL_SET_7:
+        case CHANNEL_SET_8:
+        case CHANNEL_SET_9:
+            if (rightRadioChannelResp != getCurRadioChannel())
+            {
+                triggerVoicePrompt(10 + rightRadioChannelResp);
+                triggerVoicePrompt(10 + getCurRadioChannel());
+                triggerVoicePrompt(PercentLowBattery);
+                setCurRadioChannel(rightRadioChannelResp);
+            }
+            break;
+        default:
+            triggerVoicePrompt(PercentFullCharge);
+            break;
+    }
+}
+
+void curChannelVoicePrompt(int channel)
+{
+    if (channel == 9)
+    {
+        triggerVoicePrompt(RadioChannel7_tone);
+        triggerVoicePrompt(Lead_tone);
+    }
+    else if (channel == 8)
+    {
+        triggerVoicePrompt(RadioChannel7_tone);
+        triggerVoicePrompt(Wingwalker_tone);
+    }
+    else
+    {
+        triggerVoicePrompt(10 + channel);
+    }
+}
+
+void volumeChange(BtnType type)
+{
+    switch (subMode)
+    {
+        case AllOn:
+        case RadioOn:
+            if (type == BtnUp)
+            {
+                if (radioVolume + 1 <= 8)
+                {
+                    radioVolume++;
+                }
+                else
+                {
+                    radioVolume = 1;
+                }
+            }
+            else if (type == BtnDown)
+            {
+                if (radioVolume - 1 >= 1)
+                {
+                    radioVolume--;
+                }
+                else
+                {
+                    radioVolume = 8;
+                }
+            }
+            break;
+        case BtOn:
+            changeVolume(type);
+            break;
+        case ExtRadioOn:
+            break;
+        default:
+            break;
+    }
+}
+
+void radioChannelChange(BtnType type)
+{
+    int prevRadioChannel = getCurRadioChannel();
+
+    if (type == BtnUp)
+    {
+        uint16_t curChannel = getCurRadioChannel();
+        if (curChannel + 1 <= 9)
+        {
+            setCurRadioChannel(curChannel + 1);
+        }
+        else
+        {
+            setCurRadioChannel(1);
+        }
+    }
+    else if (type == BtnDown)
+    {
+        uint16_t curChannel = getCurRadioChannel();
+        if (curChannel - 1 >= 1)
+        {
+            setCurRadioChannel(curChannel - 1);
+        }
+        else
+        {
+            setCurRadioChannel(9);
+        }
+    }
+
+    pi_evt_cancel_delayed_us(&subMenuTimeout);
+    handleRadioChannelChange(prevRadioChannel);
+    curChannelVoicePrompt(getCurRadioChannel());
+    pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+}
+
+void leftButtonHandler()
+{
+    configureButtonPins();
+    pi_evt_wait(&systemSetupComplete);
+
+    while (1)
+    {
+        watchdogCheckin(35E6);
+        pi_evt_wait(&btnPressNotif);
+
+        watchdogCheckin(35E6);
+        pi_evt_cancel_delayed_us(&pttPressTimeout);
+
+        ButtonStatus action = determineButtonAction();
+        if (action != BUTTON_NOT_PRESSED)
+        {
+            switch (action) {
+                case BUTTON_1_FUNCTION_1:
+                    modeSwitch(0);
+                    break;
+                case BUTTON_1_FUNCTION_2:
+                    #ifdef IS_4_5_BOARD
+                        LOG_PRINT("POWER OFF\n");
+                        powerOffBoard();
+                    #else
+                        modeSwitch(0);
+                        break;
+                    #endif
+                    break;
+                case BUTTON_0_FUNCTION_1:
+                    if (headphoneButtonState == DEFAULT)
+                    {
+                        volumeChange(BtnDown);
+                    }
+                    else if (headphoneButtonState == RADIO)
+                    {
+                        radioChannelChange(BtnDown);
+                    }
+                    else if (headphoneButtonState == SRC_SWITCH)
+                    {
+                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        switch (subMode)
+                        {
+                            case RadioOn:
+                                #if defined(WAKEWORD) && defined(IS_LEFT_CUP)
+                                subMode = AllOnWithWW;
+                                setLeftAdcState(ADC_WAKE);
+                                pi_evt_push(&pttLeftCupNotification);
+                                break;
+                                #else
+                                subMode = BtOn;
+                                break;
+                                #endif
+                            case ExtRadioOn:
+                                subMode = RadioOn;
+                                break;
+                            case AllOn:
+                                subMode = ExtRadioOn;
+                                break;
+                            case BtOn:
+                                subMode = AllOn;
+                                break;
+                            #if defined(WAKEWORD) && defined(IS_LEFT_CUP)
+                            case AllOnWithWW:
+                                subMode = BtOn;
+                                setLeftAdcState(ADC_SLEEP);
+                                pi_evt_push(&pttLeftCupNotification);
+                                break;
+                            #endif
+                            default:
+                                break;
+                        }
+                        startNewSubMode(subMode);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                    }
+                    break;
+                case BUTTON_2_FUNCTION_1:
+                    if (headphoneButtonState == DEFAULT)
+                    {
+                        volumeChange(BtnUp);
+                    }
+                    else if (headphoneButtonState == RADIO)
+                    {
+                        radioChannelChange(BtnUp);
+                    }
+                    else if (headphoneButtonState == SRC_SWITCH)
+                    {
+                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        switch (subMode)
+                        {
+                            case AllOn:
+                                subMode = BtOn;
+                                break;
+                            case BtOn:
+                                subMode = RadioOn;
+                                break;
+                            case RadioOn:
+                                subMode = ExtRadioOn;
+                                break;
+                            case ExtRadioOn:
+                                #if defined(WAKEWORD) && defined(IS_LEFT_CUP)
+                                subMode = AllOnWithWW;
+                                setLeftAdcState(ADC_WAKE);
+                                pi_evt_push(&pttLeftCupNotification);
+                                break;
+                                #else
+                                subMode = AllOn;
+                                break;
+                                #endif
+                            #if defined(WAKEWORD) && defined(IS_LEFT_CUP)
+                            case AllOnWithWW:
+                                subMode = AllOn;
+                                setLeftAdcState(ADC_SLEEP);
+                                pi_evt_push(&pttLeftCupNotification);
+                                break;
+                            #endif
+                            default:
+                                break;
+                        }
+                        startNewSubMode(subMode);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                    }
+                    break;
+                case BUTTON_0_FUNCTION_2:
+                    if (headphoneButtonState == DEFAULT)
+                    {
+                        headphoneButtonState = RADIO;
+                        triggerVoicePrompt(RadioChannelSelection_tone);
+                        curChannelVoicePrompt(getCurRadioChannel());
+
+                        pi_evt_callback_no_irq_init(&subMenuTimeout, subMenuTimeoutCallback, NULL);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                    }
+                    else if (headphoneButtonState == RADIO)
+                    {
+                        headphoneButtonState = DEFAULT;
+                        triggerVoicePrompt(ExitingMenu_tone);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                    }
+                    else
+                    {
+                        // Do nothing, radio button only works in default or radio
+                    }
+                    break;
+                case BUTTON_2_FUNCTION_2:
+                    if (headphoneButtonState == DEFAULT)
+                    {
+                        headphoneButtonState = SRC_SWITCH;
+                        triggerVoicePrompt(CommsSelection_tone);
+
+                        switch (subMode)
+                        {
+                            case AllOn:
+                                triggerVoicePrompt(AllOn_tone);
+                                break;
+                            case BtOn:
+                                triggerVoicePrompt(BtOn_tone);
+                                break;
+                            case RadioOn:
+                                triggerVoicePrompt(RadioOn_tone);
+                                break;
+                            case ExtRadioOn:
+                                triggerVoicePrompt(ExtRadioOn_tone);
+                                break;
+                            #if defined(WAKEWORD) && defined(IS_LEFT_CUP)
+                            case AllOnWithWW:
+                                triggerVoicePrompt(AllOn_tone);
+                                triggerVoicePrompt(RadioOn_tone);
+                                break;
+                            #endif
+                            default:
+                                break;
+                        }
+                        pi_evt_callback_no_irq_init(&subMenuTimeout, subMenuTimeoutCallback, NULL);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                    }
+                    else if (headphoneButtonState == SRC_SWITCH)
+                    {
+                        headphoneButtonState = DEFAULT;
+                        triggerVoicePrompt(ExitingMenu_tone);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                    }
+                    else
+                    {
+                        // Do nothing, srcSwitch button only works in default or srcSwitch
+                    }
+                    break;
+                case BUTTON_0_2_FUNCTION:
+                    btButton();
+                    break;
+                default:
+                    LOG_PRINT("No function set yet for %u\n", action);
+                    break;
+            }
+
+            // These are long hold actions - need to consume subsequent releases
+            if (action == BUTTON_0_FUNCTION_2 || action == BUTTON_1_FUNCTION_2 ||
+                action == BUTTON_2_FUNCTION_2 || action == BUTTON_0_2_FUNCTION)
+            {
+                pauseWatchdogTimeout();
+                waitTillRelease();
+            }
+        }
+
+        configureLeftFallTrigger();
+    }
+}
+
+#endif
+
 #else
 void rightUartRx()
 {
@@ -624,6 +1143,10 @@ void mainCode(void *arg)
     // Configure UART for H2H communication
     uartConfigure(0);
 
+    #ifdef IS_LEFT_CUP
+        watchdogCheckin(30E6);
+    #endif
+
     // Signal that system setup is complete (for UART threads)
     pi_evt_push(&systemSetupComplete);
 
@@ -695,9 +1218,8 @@ int main(void)
 {
     #ifdef IS_LEFT_CUP
         #ifdef IS_4_5_BOARD
-        pi_pad_function_set(POWER_CTRL,  PI_PAD_FUNC1);
-        pi_gpio_pin_configure(POWER_CTRL, PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN);
-        pi_gpio_pin_write(POWER_CTRL, 1);
+        initializeWatchdog();
+        initializePowerCtrlHigh();
         #endif
     #endif
 
@@ -705,7 +1227,7 @@ int main(void)
     configurePttThreadNotification();
 
     #ifdef IS_LEFT_CUP
-        #define NUM_THREADS 3
+        #define NUM_THREADS 4
     #else
         #define NUM_THREADS 3
     #endif
@@ -756,6 +1278,19 @@ int main(void)
         printf("Failed to create Adaptive Power thread\n");
         pmsis_exit(-1);
     }
+
+    // Create Left Button Handler thread (left cup only)
+    #ifdef IS_LEFT_CUP
+        snprintf(thread_name[3], sizeof(thread_name[3]), "leftButtonHandler");
+        thread_handler[3] = pi_thread_create(leftButtonHandler, NULL, thread_name[3],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+
+        if (thread_handler[3] == NULL)
+        {
+            printf("Failed to create Left Button Handler thread\n");
+            pmsis_exit(-1);
+        }
+    #endif
 
     // Start all threads
     for (uint8_t i = 0; i < NUM_THREADS; i++)
