@@ -11,7 +11,7 @@ LIST(APPEND TARGET_SRCS
      $ENV{SFU_RUNTIME}/sfu_pmsis_runtime.c
      $ENV{SFU_RUNTIME}/SFU_RT.c
      fxl6408Config.c
-     main.cpp
+     main.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/boards/src/bsp_elephant.c
 )
@@ -42,7 +42,7 @@ list(APPEND TARGET_CFLAGS -Wno-builtin-declaration-mismatch)
 list(APPEND GAPY_RUNNER_ARGS
     --flash-property=${CMAKE_CURRENT_SOURCE_DIR}/lib/aancModel_L3_Flash_Const.dat@mram:readfs_mram:files)
 
-project(${TARGET_NAME} C CXX ASM)
+project(${TARGET_NAME} C ASM)
 add_executable(${TARGET_NAME} ${TARGET_SRCS})
 target_compile_options(${TARGET_NAME} PUBLIC ${APP_COMPILE_OPTIONS})
 sfu_add_graphs(${TARGET_NAME} SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/Graph.src)

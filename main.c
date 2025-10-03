@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
+#include <stdbool.h>
+
 #include "elevearAanc.h"
 #include "fxl6408Config.h"
 #include "configurations.h"
 
-extern "C" {
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
 #include "sfu_pmsis_runtime.h"
 #include "dt.h"
 #include "fxl6408.h"
-}
 
 #define PDM_CLK_FREQ     ( 3072000 )
 #define TDM_SAMPLE_RATE  ( 48000 )
@@ -70,8 +70,8 @@ typedef struct {
     pi_evt_t sfuOutEvent;
     pi_sfu_mem_port_t *port;
     pi_sfu_buffer_t buffers[2];
-    volatile int bufferIdx = 0;
-    volatile int bufferCnt = 0;
+    volatile int bufferIdx;
+    volatile int bufferCnt;
     pi_evt_t frameReadyEvent;
 } SfuMemOut;
 
@@ -115,19 +115,13 @@ static int open_pdm_for_fb() {
 
     return 0;
 }
-
-
-static inline pi_gpio_flags_e operator|(pi_gpio_flags_e a, pi_gpio_flags_e b) {
-    return static_cast<pi_gpio_flags_e>(static_cast<int>(a) | static_cast<int>(b));
-}
-
 static void initializePowerCtrlHigh()
 {
 #ifdef POWER_CTRL
     pi_pad_function_set(POWER_CTRL, PI_PAD_FUNC1);
     pi_gpio_flags_e flags = PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN;
-    pi_gpio_pin_configure(static_cast<pi_gpio_e>(POWER_CTRL), flags);
-    pi_gpio_pin_write(static_cast<pi_gpio_e>(POWER_CTRL), 1);
+    pi_gpio_pin_configure((pi_gpio_e)POWER_CTRL, flags);
+    pi_gpio_pin_write((pi_gpio_e)POWER_CTRL, 1);
 #endif
 }
 
@@ -167,7 +161,7 @@ static int open_pdm_for_ff_and_dac() {
 
 
 static void sfu_mem_out_interrupt_handler(void *arg) {
-    SfuMemOut *memOut = static_cast<SfuMemOut*>(arg);
+    SfuMemOut *memOut = (SfuMemOut *)arg;
 
     // Enqueue next buffer
     pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[memOut->bufferIdx]);
@@ -193,6 +187,9 @@ static int setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
 
     // Prepare buffer transfer callback
     pi_evt_callback_irq_init(&memOut->sfuOutEvent, sfu_mem_out_interrupt_handler, memOut);
+
+    memOut->bufferIdx = 0;
+    memOut->bufferCnt = 0;
 
     // Allocate IO buffers
     for (int i = 0; i < 2; i++) {
@@ -426,8 +423,8 @@ int main(void) {
         pi_evt_sig_init(&outerMicOut.frameReadyEvent);
         pi_evt_sig_init(&innerMicOut.frameReadyEvent);
 
-        feedforwardSample = static_cast<float>(static_cast<int32_t*>(outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
-        feedbackSample = static_cast<float>(static_cast<int32_t*>(innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+        feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+        feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
 
         outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
         innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
