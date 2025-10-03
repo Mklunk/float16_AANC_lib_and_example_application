@@ -51,6 +51,25 @@ static pi_sfu_graph_t *sfu_graph;
 static pi_device_t sai_dev_pdm_fb;
 static pi_device_t sai_dev_pdm_ff_dac;
 
+void initPinsForI2C()
+{
+#if defined(IS_4_2_BOARD) || defined(IS_4_3_BOARD) || defined(IS_4_5_BOARD)
+    pi_pad_function_set(PI_PAD_042, PI_PAD_FUNC0); // todo make this a variable!!
+    pi_pad_function_set(PI_PAD_043, PI_PAD_FUNC0);
+
+#if defined(IS_4_25_BOARD) || defined(IS_4_3_BOARD) || defined(IS_4_5_BOARD)
+    pi_pad_mux_group_set(PI_PAD_041, PI_PAD_MUX_GROUP_I2C1_SCL); // Correct for IT4.3 -- Jasper
+    pi_pad_mux_group_set(PI_PAD_040, PI_PAD_MUX_GROUP_I2C1_SDA);
+#else
+    pi_pad_mux_group_set(PI_PAD_041, PI_PAD_MUX_GROUP_I2C1_SDA);
+    pi_pad_mux_group_set(PI_PAD_040, PI_PAD_MUX_GROUP_I2C1_SCL);
+#endif
+
+    pi_pad_function_set(PI_PAD_041, PI_PAD_FUNC0);
+    pi_pad_function_set(PI_PAD_040, PI_PAD_FUNC0);
+#endif
+}
+
 
 typedef struct {
     pi_evt_t sfuOutEvent;
@@ -280,6 +299,7 @@ static int setup_mem_outs() {
 
 
 int main(void) {
+    initPinsForI2C();
     int err = 0;
     float feedforwardSample, feedbackSample;
     bool bootupComplete = false;
