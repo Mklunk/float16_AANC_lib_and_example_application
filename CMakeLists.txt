@@ -18,6 +18,8 @@ LIST(APPEND TARGET_SRCS
      fxl6408Config.c
      main.c
      powerManagement.c
+     audioPeriphriels.c
+     graphs.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/boards/src/bsp_elephant.c
 )
