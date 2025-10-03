@@ -7,7 +7,7 @@ menu "AANC Application Configuration"
 
     choice CUP_SELECTION
         prompt "Cup Selection"
-        default COMPILE_RIGHT_CUP
+        default COMPILE_LEFT_CUP
 
         config COMPILE_LEFT_CUP
             bool "Left Cup"

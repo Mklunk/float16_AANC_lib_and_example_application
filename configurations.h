@@ -5,7 +5,11 @@
 #include "fal_logging.h"
 // Set firmware to be for Left or Right cup
     // GO TO MENUCONFIG->Elephant Menu->Cup Selection to choose cup //
-    #define IS_LEFT_CUP
+    #ifndef IS_LEFT_CUP
+        // IS_LEFT_CUP can be defined via build system (menuconfig)
+        // If not defined there, uncomment the line below to set it here:
+        // #define IS_LEFT_CUP
+    #endif
 
 // Sets the board version. The code will default to the most recent board version (rn 3.9), but if the below line is uncommented it will instead initialize peripherials required for 3.7. 
 // #define IS_3_7_BOARD    // To set code to work with the 3.7 board uncomment this
