@@ -31,6 +31,7 @@ LIST(APPEND TARGET_SRCS
      max17048.c
      fal_limiter.c
      fal_audio_architecture.c
+     fg.c
      tone_stream/tone_stream.c
      tone_stream/tone_stream_init.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c
