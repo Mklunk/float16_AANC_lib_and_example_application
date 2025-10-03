@@ -49,7 +49,7 @@ extern pi_evt_t uartTraceEventTask;
 extern pi_evt_t uartSetupTask;
 
 void uartTraceEventInit();
-void uartTraceEventThread();
+void uartTraceEventThread(void *arg);
 void addUartTraceEventToQueue(uartTraceEventID_enum traceId);
 
 #endif // __FAL_LOGGING_H__

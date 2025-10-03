@@ -126,10 +126,6 @@ SubMode subMode = AllOn;
     void modeSwitch(uint8_t graphNum) { LOG_PRINT("modeSwitch(%u) stub\n", graphNum); }
     void startNewSubMode(SubMode mode) { LOG_PRINT("startNewSubMode(%u) stub\n", mode); }
     void sendBootBattPercent(void) { LOG_PRINT("sendBootBattPercent() stub\n"); }
-
-    // Trace event stubs
-    #define MODE_TRACE 0
-    void addUartTraceEventToQueue(int trace) { LOG_PRINT("addUartTraceEventToQueue(%d) stub\n", trace); }
 #endif
 
 static int open_pdm_for_fb() {
@@ -1032,7 +1028,7 @@ void mainCode(void *arg)
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
-        // uartTraceEventInit(); // TODO: implement this function
+        uartTraceEventInit();
     #endif
 
     // Initialize systemSetupComplete event
@@ -1145,6 +1141,10 @@ void mainCode(void *arg)
 
     #ifdef IS_LEFT_CUP
         watchdogCheckin(30E6);
+    #else
+        // Signal that UART setup is complete (for UART trace event thread)
+        extern pi_evt_t uartSetupTask;
+        pi_evt_push(&uartSetupTask);
     #endif
 
     // Signal that system setup is complete (for UART threads)
@@ -1229,7 +1229,7 @@ int main(void)
     #ifdef IS_LEFT_CUP
         #define NUM_THREADS 4
     #else
-        #define NUM_THREADS 3
+        #define NUM_THREADS 4
     #endif
 
     void *thread_handler[NUM_THREADS] = {NULL};
@@ -1279,7 +1279,7 @@ int main(void)
         pmsis_exit(-1);
     }
 
-    // Create Left Button Handler thread (left cup only)
+    // Create Left Button Handler thread (left cup only) / UART Trace Event thread (right cup only)
     #ifdef IS_LEFT_CUP
         snprintf(thread_name[3], sizeof(thread_name[3]), "leftButtonHandler");
         thread_handler[3] = pi_thread_create(leftButtonHandler, NULL, thread_name[3],
@@ -1288,6 +1288,16 @@ int main(void)
         if (thread_handler[3] == NULL)
         {
             printf("Failed to create Left Button Handler thread\n");
+            pmsis_exit(-1);
+        }
+    #else
+        snprintf(thread_name[3], sizeof(thread_name[3]), "uartTraceEventThread");
+        thread_handler[3] = pi_thread_create(uartTraceEventThread, NULL, thread_name[3],
+            configMINIMAL_STACK_SIZE * 8, tskIDLE_PRIORITY + 1);
+
+        if (thread_handler[3] == NULL)
+        {
+            printf("Failed to create UART Trace Event thread\n");
             pmsis_exit(-1);
         }
     #endif
