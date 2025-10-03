@@ -1,7 +1,7 @@
 #include "fxl6408Config.h"
 #include "bsp/bsp.h"
 #include "bsp_elephant.h"  // For BSP functions
-// #include "configurations.h"
+#include "configurations.h"
 
 /* External BSP configuration and API (defined in devicetree) */
 extern pi_fxl6408_gap9evk_v2_0_bsp_conf_t fxl6408_gap9evk_v2_0_bsp_conf;
