@@ -367,6 +367,11 @@ void mainCode(void *arg)
     pi_time_wait_us(30000);
 
     printf("Hello again!\n");
+#ifdef IS_LEFT_CUP
+    printf("Running on LEFT CUP\n");
+#else
+    printf("Running on RIGHT CUP\n");
+#endif
 
     /***********************************************************************************************
      * Configure OS task that will be used to trigger processing of chunk received from MEM_OUT.
