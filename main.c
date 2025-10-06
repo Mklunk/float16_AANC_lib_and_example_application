@@ -717,7 +717,9 @@ void radioChannelChange(BtnType type)
 
 void leftButtonHandler()
 {
+    // todo add a wait to make sure everything is configured before we start handling buttons!!
     configureButtonPins();
+
     pi_evt_wait(&systemSetupComplete);
 
     while (1)
@@ -726,16 +728,17 @@ void leftButtonHandler()
         pi_evt_wait(&btnPressNotif);
 
         watchdogCheckin(35E6);
-        pi_evt_cancel_delayed_us(&pttPressTimeout);
+        pi_evt_cancel_delayed_us(&pttPressTimeout); // Cancel timeout event
 
         ButtonStatus action = determineButtonAction();
         if (action != BUTTON_NOT_PRESSED)
         {
+            // Handle the determined action here
             switch (action) {
-                case BUTTON_1_FUNCTION_1:
+                case BUTTON_1_FUNCTION_1: // mode
                     modeSwitch(0);
                     break;
-                case BUTTON_1_FUNCTION_2:
+                case BUTTON_1_FUNCTION_2: // mute
                     #ifdef IS_4_5_BOARD
                         LOG_PRINT("POWER OFF\n");
                         powerOffBoard();
@@ -744,7 +747,7 @@ void leftButtonHandler()
                         break;
                     #endif
                     break;
-                case BUTTON_0_FUNCTION_1:
+                case BUTTON_0_FUNCTION_1: // -
                     if (headphoneButtonState == DEFAULT)
                     {
                         volumeChange(BtnDown);
@@ -755,7 +758,7 @@ void leftButtonHandler()
                     }
                     else if (headphoneButtonState == SRC_SWITCH)
                     {
-                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout); // Momentarily pause timeout event
                         switch (subMode)
                         {
                             case RadioOn:
@@ -788,10 +791,10 @@ void leftButtonHandler()
                                 break;
                         }
                         startNewSubMode(subMode);
-                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT); // timeout after SUBMENU_TIMEOUT_WAIT and exit sub menu
                     }
                     break;
-                case BUTTON_2_FUNCTION_1:
+                case BUTTON_2_FUNCTION_1: // +
                     if (headphoneButtonState == DEFAULT)
                     {
                         volumeChange(BtnUp);
@@ -802,7 +805,7 @@ void leftButtonHandler()
                     }
                     else if (headphoneButtonState == SRC_SWITCH)
                     {
-                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout); // Momentarily pause timeout event
                         switch (subMode)
                         {
                             case AllOn:
@@ -828,17 +831,17 @@ void leftButtonHandler()
                             case AllOnWithWW:
                                 subMode = AllOn;
                                 setLeftAdcState(ADC_SLEEP);
-                                pi_evt_push(&pttLeftCupNotification);
+                                pi_evt_push(&pttLeftCupNotification); // todo: why push this?
                                 break;
                             #endif
                             default:
                                 break;
                         }
                         startNewSubMode(subMode);
-                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT); // timeout after SUBMENU_TIMEOUT_WAIT and exit sub menu
                     }
                     break;
-                case BUTTON_0_FUNCTION_2:
+                case BUTTON_0_FUNCTION_2: // channel selection submenu
                     if (headphoneButtonState == DEFAULT)
                     {
                         headphoneButtonState = RADIO;
@@ -846,20 +849,20 @@ void leftButtonHandler()
                         curChannelVoicePrompt(getCurRadioChannel());
 
                         pi_evt_callback_no_irq_init(&subMenuTimeout, subMenuTimeoutCallback, NULL);
-                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT); // timeout after SUBMENU_TIMEOUT_WAIT and exit sub menu
                     }
                     else if (headphoneButtonState == RADIO)
                     {
                         headphoneButtonState = DEFAULT;
                         triggerVoicePrompt(ExitingMenu_tone);
-                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout); // Cancel timeout bc they button pressed to leave
                     }
                     else
                     {
-                        // Do nothing, radio button only works in default or radio
+                        //do nothing, the radio button will only work in default or radio.
                     }
                     break;
-                case BUTTON_2_FUNCTION_2:
+                case BUTTON_2_FUNCTION_2: // comms selection submenu
                     if (headphoneButtonState == DEFAULT)
                     {
                         headphoneButtonState = SRC_SWITCH;
@@ -889,17 +892,17 @@ void leftButtonHandler()
                                 break;
                         }
                         pi_evt_callback_no_irq_init(&subMenuTimeout, subMenuTimeoutCallback, NULL);
-                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT);
+                        pi_evt_push_delayed_us(&subMenuTimeout, SUBMENU_TIMEOUT_WAIT); // timeout after SUBMENU_TIMEOUT_WAIT and exit sub menu
                     }
                     else if (headphoneButtonState == SRC_SWITCH)
                     {
                         headphoneButtonState = DEFAULT;
                         triggerVoicePrompt(ExitingMenu_tone);
-                        pi_evt_cancel_delayed_us(&subMenuTimeout);
+                        pi_evt_cancel_delayed_us(&subMenuTimeout); // Cancel timeout bc they button pressed to leave
                     }
                     else
                     {
-                        // Do nothing, srcSwitch button only works in default or srcSwitch
+                        //do nothing, the srcSwitch button will only work in default or srcSwitch.
                     }
                     break;
                 case BUTTON_0_2_FUNCTION:
@@ -910,12 +913,12 @@ void leftButtonHandler()
                     break;
             }
 
-            // These are long hold actions - need to consume subsequent releases
-            if (action == BUTTON_0_FUNCTION_2 || action == BUTTON_1_FUNCTION_2 ||
-                action == BUTTON_2_FUNCTION_2 || action == BUTTON_0_2_FUNCTION)
+            // These are long hold actions - need to consume subsequent releases so that two button actions aren't triggered for one long press
+            if (action == BUTTON_0_FUNCTION_2 || action == BUTTON_1_FUNCTION_2 || action == BUTTON_2_FUNCTION_2 || action == BUTTON_0_2_FUNCTION)
             {
-                pauseWatchdogTimeout();
+                pauseWatchdogTimeout(); // Cancel timeout event // todo this is temporary...
                 waitTillRelease();
+                // todo maybe add a timeout for this
             }
         }
 
