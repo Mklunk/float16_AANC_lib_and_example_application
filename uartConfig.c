@@ -37,7 +37,7 @@ uint8_t uartUseFastClk_ = 1;
     atomic_int rightUartToneFlag = ToneTriggerNeutral;
     struct pi_device uartUsbc;
     pi_evt_t waitRxUsbc, waitTxUsbc;
-    extern pi_evt_t uartRxFlasherCmdEvt;
+    pi_evt_t uartRxFlasherCmdEvt;
     uint8_t rxBufferUsbc[UART_BUFFER_SIZE] = {0};
     uint8_t uartRxParseBufferUsbc[UART_RX_PARSE_BUFFER_SIZE] = {0};
     uint8_t uartBufferIdxUsbc = 0;
@@ -180,7 +180,7 @@ void uart0RxCallback_Left(void *arg)
 
 #else
 int uart0RxCallback_Right_interrupt = 0;
-extern uint8_t g_flasher_cmd_header[9];
+uint8_t g_flasher_cmd_header[9];
 
 void uart0RxCallback_Right(void *arg)
 {

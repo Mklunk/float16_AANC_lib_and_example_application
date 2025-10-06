@@ -114,12 +114,12 @@ SubMode subMode = AllOn;
     HeadphoneButtonState headphoneButtonState = DEFAULT;
     uint8_t radioVolume = 3;
 #else
-    extern atomic_int rightUartToneFlag;
-    extern uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
-    extern pi_evt_t rxLeftAck;
-    extern pi_evt_t rxLeftAckTimeout;
-    extern volatile int leftAckRx;
-    extern pi_evt_t uartTraceEventTask;
+    atomic_int rightUartToneFlag;
+    uint8_t uartRxParseBufferUart0[UART_RX_PARSE_BUFFER_SIZE];
+    pi_evt_t rxLeftAck;
+    pi_evt_t rxLeftAckTimeout;
+    volatile int leftAckRx;
+    pi_evt_t uartTraceEventTask;
 
     // Stub forward declarations for functions not yet implemented in this codebase
     void wakeUpRadio(void) { LOG_PRINT("wakeUpRadio() stub\n"); }
