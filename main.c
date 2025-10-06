@@ -33,6 +33,7 @@
 #include "adaptivePower.h"
 #include "adc.h"
 #include "peripheralHandler.h"
+#include "radio.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -546,18 +547,6 @@ void modeSwitch(uint8_t graphNum)
 
 #define SUBMENU_TIMEOUT_WAIT (5E6)
 #define RADIO_RESP_TIMEOUT_WAIT (8E6)
-
-static uint16_t curRadioChannel = 1;
-
-uint16_t getCurRadioChannel()
-{
-    return curRadioChannel;
-}
-
-void setCurRadioChannel(uint16_t newVal)
-{
-    curRadioChannel = newVal;
-}
 
 void subMenuTimeoutCallback(void *arg)
 {
