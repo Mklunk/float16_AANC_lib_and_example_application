@@ -1029,6 +1029,8 @@ void mainCode(void *arg)
 
     #ifdef IS_LEFT_CUP
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
+        // Check in with watchdog early to prevent timeout during initialization
+        watchdogCheckin(35E6);
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         uartTraceEventInit();
@@ -1188,8 +1190,11 @@ void mainCode(void *arg)
             {
                 printf("Frame Advance has taken place\n\n");
                 frameCounter = 0;
+                #ifdef IS_LEFT_CUP
+                    watchdogCheckin(35E6);
+                #endif
             }
-            else 
+            else
             {
                 frameCounter = frameCounter + 1;
             }
@@ -1220,12 +1225,16 @@ void mainCode(void *arg)
 int main(void)
 {
     #ifdef IS_LEFT_CUP
+    // EXACT COPY from SaveInFlash master_code/src/main.c lines 178-180
+    pi_pad_function_set(POWER_CTRL,  PI_PAD_FUNC1);
+    pi_gpio_pin_configure(POWER_CTRL, PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN);
+    pi_gpio_pin_write(POWER_CTRL, 1);
 
-        #ifdef IS_4_5_BOARD
-        initializeWatchdog();
-        initializePowerCtrlHigh();
-        #endif
-        LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
+    #ifdef IS_4_5_BOARD
+    initializeWatchdog();
+    watchdogCheckin(60E6);  // Immediate checkin with extended 60s timeout
+    #endif
+    LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         uartTraceEventInit();
@@ -1235,6 +1244,8 @@ int main(void)
     configurePttThreadNotification();
 
     #ifdef IS_LEFT_CUP
+    // Checkin before thread creation to prevent timeout during thread init
+    watchdogCheckin(60E6);
     #define numberOfThreads         4
     #else
     #define numberOfThreads         4

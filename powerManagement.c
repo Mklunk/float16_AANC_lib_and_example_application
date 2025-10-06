@@ -110,7 +110,7 @@ void watchdogTimeoutCallback(void *arg)
 void initializeWatchdog()
 {
     pi_evt_callback_no_irq_init(&watchdogTimeout, watchdogTimeoutCallback, NULL);
-    pi_evt_push_delayed_us(&watchdogTimeout, 10E6);
+    pi_evt_push_delayed_us(&watchdogTimeout, 60E6);  // 60s initial timeout (was 10s - too short for thread init)
 }
 
 // On first trigger we want to make the trigger wait the amount of time required to boot up the left side, but every time after should trigger after 3 seconds? and maybe add this handling to the button press loop
