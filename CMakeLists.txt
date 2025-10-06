@@ -36,6 +36,8 @@ LIST(APPEND TARGET_SRCS
      fg.c
      bluetooth.c
      adaptivePower.c
+     led.c
+     peripheralHandler.c
      tone_stream/tone_stream.c
      tone_stream/tone_stream_init.c
      $ENV{GAP_SDK_HOME}/rtos/pmsis/bsp/gpio/fxl6408/fxl6408.c

@@ -43,6 +43,8 @@
     #include "tone_stream/tone_stream.h"
     #include "bluetooth.h"
     #include "graphs.h"
+#else
+    #include "peripheralHandler.h"
 #endif
 
 #define PDM_CLK_FREQ     ( 3072000 )
@@ -927,6 +929,34 @@ void leftButtonHandler()
 #endif
 
 #else
+void expanderQuery()
+{
+    pi_evt_wait(&systemSetupComplete);
+
+    uint32_t twoSecWaitBetweenChargerStatusChecks = 2E6;
+
+    // Check the battery level every 2 minutes
+    uint8_t batteryCheckInterval = 60; // 2sec * 60 = 2 minutes // make static?
+    uint8_t loopCnt = 0;
+
+    while (1)
+    {
+        handleChargingCheck();
+
+        if (loopCnt == batteryCheckInterval)
+        {
+            loopCnt = 0;
+            handleBatteryLevelCheck();
+        }
+        else
+        {
+            loopCnt++;
+        }
+
+        pi_time_wait_us(twoSecWaitBetweenChargerStatusChecks);
+    }
+}
+
 void rightUartRx()
 {
 	while (1)
@@ -1236,7 +1266,7 @@ int main(void)
     #ifdef IS_LEFT_CUP
         #define numberOfThreads NB_THREADS_LEFT_CUP
     #else
-        #define numberOfThreads 4
+        #define numberOfThreads 5
     #endif
 
     void *thread_handler[numberOfThreads] = {0};
@@ -1272,6 +1302,10 @@ int main(void)
 
         thread_handler[3] = pi_thread_create(uartTraceEventThread,
             (void *) &thread_arg[3], thread_name[3],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
+
+        thread_handler[4] = pi_thread_create(expanderQuery,
+            (void *) &thread_arg[4], thread_name[4],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #endif
 
