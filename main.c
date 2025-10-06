@@ -1226,22 +1226,28 @@ int main(void)
     #ifdef IS_LEFT_CUP
         #ifdef IS_4_5_BOARD
             initializeWatchdog();
-            initializePowerCtrlHigh();
+            initializePowerCtrlHigh(); // Mode Button is pressed, that pulls the power latch low which powers the board. After boot, pull the power ctrl (gpio 35) high to keep the board powered. Then a mode button press only affects the gpio. TO power off, pull power_ctrl low.
         #else
             initializePowerCtrlHigh();
         #endif
+        LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
+        LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         uartTraceEventInit();
     #endif
 
     pi_evt_sig_init(&systemSetupComplete);
-    configurePttThreadNotification();
-    uartConfigure(0);
+    radioBootEvtHandler(FAL_EVT_ARM);   //init (Extra context for when it sequentially unlocked added in comment) (And what it blocks)
+    radioChannelSelectEvtHandler(FAL_EVT_ARM);
+    radioChannelSelectEvtHandler(FAL_EVT_UNBLOCK);
+    configurePttThreadNotification(); // Need to set up ptt event before thread starts to avoid hang I believe?
+
+	uartConfigure(0);
 
     #ifdef IS_LEFT_CUP
         #define numberOfThreads NB_THREADS_LEFT_CUP
     #else
-        #define numberOfThreads 5
+        #define numberOfThreads NB_THREADS_RIGHT_CUP
     #endif
 
     void *thread_handler[numberOfThreads] = {0};
@@ -1303,6 +1309,5 @@ int main(void)
     }
 
     LOG_PRINT("Exiting\n");
-    #undef numberOfThreads
     return 0;
 }
