@@ -32,6 +32,7 @@
 #include "button.h"
 #include "adaptivePower.h"
 #include "adc.h"
+#include "peripheralHandler.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -43,8 +44,6 @@
     #include "tone_stream/tone_stream.h"
     #include "bluetooth.h"
     #include "graphs.h"
-#else
-    #include "peripheralHandler.h"
 #endif
 
 #define PDM_CLK_FREQ     ( 3072000 )
@@ -1065,12 +1064,7 @@ void mainCode(void *arg)
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
     #endif
 
-    initPinsForI2C();
-    if (initFxl6408() != PI_OK) {
-        printf("FXL6408 init failed\n");
-        pmsis_exit(PI_FAIL);
-    }
-    configureDac();
+    initPeripherals();
     int err = 0;
     float feedforwardSample, feedbackSample;
     bool bootupComplete = false;
