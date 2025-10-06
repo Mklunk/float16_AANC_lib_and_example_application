@@ -1060,10 +1060,9 @@ void mainCode(void *arg)
     #ifdef IS_LEFT_CUP
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
         // Check in with watchdog early to prevent timeout during initialization
-        watchdogCheckin(35E6);
+        watchdogCheckin(30E6);
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
-        uartTraceEventInit();
     #endif
 
     initPinsForI2C();
