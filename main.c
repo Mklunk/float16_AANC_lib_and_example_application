@@ -24,7 +24,10 @@
 #include "fxl6408Config.h"
 #include "configurations.h"
 #include "powerManagement.h"
+#include "audioPeriphriels.h"
 #include "dac.h"
+#include "fal_audio_architecture.h"
+#include "fal_limiter.h"
 #include "fal_logging.h"
 #include "uartConfig.h"
 #include "fg.h"
@@ -102,6 +105,7 @@ static SfuMemOut innerMicOut;
 static int32_t frameCounter = 0;
 
 // UART-related event declarations
+pi_evt_t proc_task_pdmin;
 pi_evt_t systemSetupComplete;
 pi_evt_t main_exit_wait;
 pi_evt_t mainEvt;
@@ -1031,6 +1035,69 @@ void rightUartRx()
     }
 }
 #endif
+
+pi_err_t initAudioSettings()
+{
+    pi_err_t err = PI_OK;               // Initializing error enum to PI_OK
+
+    // Configuring and opening SFU Graph
+    if (PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
+
+    // Setting audio clocks for synchronous SFU operation
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
+
+    // Setting up PDM Streams
+    if (PI_OK != setup_PDM_stream(SAI0))                                { err =  PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
+    if (PI_OK != setup_PDM_stream(SAI1))                                { err =  PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
+
+    // Initializing all mem buffers
+    if (PI_OK != init_buffers())                                        { err =  PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
+
+    // Initializing limiter
+    initLimiter();
+    // Initialize limiter buffers, mixers, and associated biquad filters
+    initMultiRateMultiBandLimiter();
+
+    // Loading Graph file into the SFU
+#ifdef IS_LEFT_CUP
+    setCurGraph(ANC_GRAPH);
+#else
+    if (leftAckRx - 1 == ANC_GRAPH)
+    {
+        setCurGraph(ANC_GRAPH);
+    }
+    else
+    {
+        setCurGraph(TRANSPARENCY_GRAPH);
+    }
+#endif
+
+#ifdef DENOISER
+    setup_buffers_denoiser();
+#endif
+
+#if defined(WAKEWORD) && !defined(IS_LEFT_CUP)
+    setup_buffers_wakeword();
+    flag = 0;
+    setIsBoomMicRoutedThroughTDM(1);
+#endif
+
+    pi_evt_sig_init(&proc_task_pdmin);
+
+#if defined(IS_LEFT_CUP) && defined(COMPILE_WITH_TONES)
+    pi_time_wait_us(2E6);
+    pi_sfu_mem_port_t *stream_memin_port = pi_sfu_mem_port_get(getGraph(TDM_GRAPH), SFU_Name(AdcLeft, toneMemIn));
+    voicePrompts(getGraph(TDM_GRAPH), stream_memin_port);
+#endif
+
+    prepSFUForGraphSwitch(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+    SFUStartNewGraph(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+
+    LOG_PRINT("SFU Graph Loaded and I2S Started.\n");
+
+    return err;
+}
 
 void mainCode(void *arg)
 {
