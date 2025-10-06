@@ -23,6 +23,7 @@ LIST(APPEND TARGET_SRCS
      audioPeriphriels.c
      graphs.c
      uartConfig.c
+     uartFlash.c
      button.c
      volume.c
      dac.c
