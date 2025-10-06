@@ -34,6 +34,7 @@
 #include "adc.h"
 #include "peripheralHandler.h"
 #include "radio.h"
+#include "graphs.h"
 
 #include "bsp/bsp.h"
 #include "build/Graph_L2_Descr.h"
@@ -44,7 +45,6 @@
 #ifdef IS_LEFT_CUP
     #include "tone_stream/tone_stream.h"
     #include "bluetooth.h"
-    #include "graphs.h"
 #endif
 
 #define PDM_CLK_FREQ     ( 3072000 )
@@ -119,14 +119,145 @@ SubMode subMode = AllOn;
     pi_evt_t rxLeftAck;
     pi_evt_t rxLeftAckTimeout;
     volatile int leftAckRx = 0;
-
-    // Stub forward declarations for functions not yet implemented in this codebase
-    void wakeUpRadio(void) { LOG_PRINT("wakeUpRadio() stub\n"); }
-    void changeRadioChannel(uint8_t channel) { LOG_PRINT("changeRadioChannel(%u) stub\n", channel); }
-    void modeSwitch(uint8_t graphNum) { LOG_PRINT("modeSwitch(%u) stub\n", graphNum); }
-    void startNewSubMode(SubMode mode) { LOG_PRINT("startNewSubMode(%u) stub\n", mode); }
-    void sendBootBattPercent(void) { LOG_PRINT("sendBootBattPercent() stub\n"); }
 #endif
+
+void startNewSubMode(SubMode mode)
+{
+    switch (mode)
+    {
+        case BtOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, BtOn);
+            #else
+                // sleepRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(BtOn_tone);
+            #endif
+
+            break;
+        case RadioOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, RadioOn);
+            #else
+                // wakeUpRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(RadioOn_tone);
+            #endif
+            break;
+        case ExtRadioOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, ExtRadioOn);
+            #else
+                // sleepRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(ExtRadioOn_tone);
+            #endif
+            break;
+        case AllOn:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, AllOn);
+            #else
+                // wakeUpRadio();
+            #endif
+
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(AllOn_tone);
+            #endif
+            break;
+        #if defined(WAKEWORD) && !defined(IS_LEFT_CUP)
+        case AllOnWithWW:
+            #ifdef IS_LEFT_CUP
+                sendUartH2H(TdmVolumeConfig, AllOnWithWW);
+            #else
+                // wakeUpRadio();
+            #endif
+            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
+            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
+            LOG_PRINT("Now all are on with ww\n");
+            #ifdef IS_LEFT_CUP
+                triggerVoicePrompt(AllOn_tone);
+                triggerVoicePrompt(RadioOn_tone);
+            #endif
+            break;
+        #endif
+        default:
+            break;
+    }
+}
+
+void modeSwitch(uint8_t graphNum)
+{
+    #ifdef IS_LEFT_CUP
+        // Acquire lock to prevent tones from playing during graph switch
+        toneGraphLock_acquire();
+
+        switchGraph();
+        sendUartH2H(GraphSwitch, getCurGraphNum());
+    #else
+        if (isFGTestActive())
+        {
+            FGTestEnd();
+        }
+
+        switch (graphNum)
+        {
+        case 0:
+            setCurGraph(ANC_GRAPH);
+            break;
+        case 1:
+            setCurGraph(TRANSPARENCY_GRAPH);
+            break;
+        default:
+            LOG_PRINT("ERROR, Graph number %u not handled!\n", graphNum);
+            break;
+        }
+    #endif
+
+    prepSFUForGraphSwitch(getGraph(PREV_GRAPH), getGraph(TDM_GRAPH));
+    SFUStartNewGraph(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+
+    #ifdef IS_LEFT_CUP
+        // Release lock after graph switch completes
+        toneGraphLock_release();
+
+        switch (getCurGraphNum())
+        {
+        case 0:
+            triggerVoicePrompt(AncMode_tone);
+            break;
+        case 1:
+            triggerVoicePrompt(TransparencyMode_tone);
+            break;
+        default:
+            LOG_PRINT("ERROR, Graph number %u not handled!\n", getCurGraphNum());
+            break;
+        }
+    #endif
+
+}
 
 static int open_pdm_for_fb() {
     int err = 0;
@@ -402,144 +533,6 @@ void leftUartRx()
         }
         #endif
     };
-}
-
-void startNewSubMode(SubMode mode)
-{
-    switch (mode)
-    {
-        case BtOn:
-            #ifdef IS_LEFT_CUP
-                sendUartH2H(TdmVolumeConfig, BtOn);
-            #else
-                // sleepRadio();
-            #endif
-
-            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
-            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
-            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
-
-            #ifdef IS_LEFT_CUP
-                triggerVoicePrompt(BtOn_tone);
-            #endif
-
-            break;
-        case RadioOn:
-            #ifdef IS_LEFT_CUP
-                sendUartH2H(TdmVolumeConfig, RadioOn);
-            #else
-                // wakeUpRadio();
-            #endif
-
-            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
-            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
-
-            #ifdef IS_LEFT_CUP
-                triggerVoicePrompt(RadioOn_tone);
-            #endif
-            break;
-        case ExtRadioOn:
-            #ifdef IS_LEFT_CUP
-                sendUartH2H(TdmVolumeConfig, ExtRadioOn);
-            #else
-                // sleepRadio();
-            #endif
-
-            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(0), -20);
-            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(0), -20);
-
-            #ifdef IS_LEFT_CUP
-                triggerVoicePrompt(ExtRadioOn_tone);
-            #endif
-            break;
-        case AllOn:
-            #ifdef IS_LEFT_CUP
-                sendUartH2H(TdmVolumeConfig, AllOn);
-            #else
-                // wakeUpRadio();
-            #endif
-
-            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
-
-            #ifdef IS_LEFT_CUP
-                triggerVoicePrompt(AllOn_tone);
-            #endif
-            break;
-        #if defined(WAKEWORD) && !defined(IS_LEFT_CUP)
-        case AllOnWithWW:
-            #ifdef IS_LEFT_CUP
-                sendUartH2H(TdmVolumeConfig, AllOnWithWW);
-            #else
-                // wakeUpRadio();
-            #endif
-            pi_sfu_volume_set(EXT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(INT_RADIO_VOL_ID, getAudioTaperValue(10), -20);
-            pi_sfu_volume_set(BLUETOOTH_VOL_ID, getAudioTaperValue(10), -20);
-            LOG_PRINT("Now all are on with ww\n");
-            #ifdef IS_LEFT_CUP
-                triggerVoicePrompt(AllOn_tone);
-                triggerVoicePrompt(RadioOn_tone);
-            #endif
-            break;
-        #endif
-        default:
-            break;
-    }
-}
-
-void modeSwitch(uint8_t graphNum)
-{
-    #ifdef IS_LEFT_CUP
-        // Acquire lock to prevent tones from playing during graph switch
-        toneGraphLock_acquire();
-
-        switchGraph();
-        sendUartH2H(GraphSwitch, getCurGraphNum());
-    #else
-        if (isFGTestActive())
-        {
-            FGTestEnd();
-        }
-
-        switch (graphNum)
-        {
-        case 0:
-            setCurGraph(ANC_GRAPH);
-            break;
-        case 1:
-            setCurGraph(TRANSPARENCY_GRAPH);
-            break;
-        default:
-            LOG_PRINT("ERROR, Graph number %u not handled!\n", graphNum);
-            break;
-        }
-    #endif
-
-    prepSFUForGraphSwitch(getGraph(PREV_GRAPH), getGraph(TDM_GRAPH));
-    SFUStartNewGraph(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
-
-    #ifdef IS_LEFT_CUP
-        // Release lock after graph switch completes
-        toneGraphLock_release();
-
-        switch (getCurGraphNum())
-        {
-        case 0:
-            triggerVoicePrompt(AncMode_tone);
-            break;
-        case 1:
-            triggerVoicePrompt(TransparencyMode_tone);
-            break;
-        default:
-            LOG_PRINT("ERROR, Graph number %u not handled!\n", getCurGraphNum());
-            break;
-        }
-    #endif
-
 }
 
 // #define IS_LEFT_CUP
