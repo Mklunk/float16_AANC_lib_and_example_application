@@ -1224,11 +1224,10 @@ void mainCode(void *arg)
 int main(void)
 {
     #ifdef IS_LEFT_CUP
+
         #ifdef IS_4_5_BOARD
-            initializeWatchdog();
-            initializePowerCtrlHigh(); // Mode Button is pressed, that pulls the power latch low which powers the board. After boot, pull the power ctrl (gpio 35) high to keep the board powered. Then a mode button press only affects the gpio. TO power off, pull power_ctrl low.
-        #else
-            initializePowerCtrlHigh();
+        initializeWatchdog();
+        initializePowerCtrlHigh(); // Mode Button is pressed, that pulls the power latch low which powers the board. After boot, pull the power ctrl (gpio 35) high to keep the board powered. Then a mode button press only affects the gpio. TO power off, pull power_ctrl low.
         #endif
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
     #else
@@ -1243,11 +1242,11 @@ int main(void)
     configurePttThreadNotification(); // Need to set up ptt event before thread starts to avoid hang I believe?
 
 	uartConfigure(0);
-
+    
     #ifdef IS_LEFT_CUP
-        #define numberOfThreads NB_THREADS_LEFT_CUP
+    #define numberOfThreads         NB_THREADS_LEFT_CUP
     #else
-        #define numberOfThreads NB_THREADS_RIGHT_CUP
+    #define numberOfThreads         NB_THREADS_RIGHT_CUP
     #endif
 
     void *thread_handler[numberOfThreads] = {0};
@@ -1256,8 +1255,8 @@ int main(void)
 
     #ifdef IS_LEFT_CUP
         thread_handler[0] = pi_thread_create(mainCode,
-            (void *) &thread_arg[0], thread_name[0],
-            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+        (void *) &thread_arg[0], thread_name[0],
+        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
 
         thread_handler[1] = pi_thread_create(leftUartRx,
             (void *) &thread_arg[1], thread_name[1],
@@ -1270,8 +1269,8 @@ int main(void)
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #else
         thread_handler[0] = pi_thread_create(mainCode,
-            (void *) &thread_arg[0], thread_name[0],
-            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+        (void *) &thread_arg[0], thread_name[0],
+        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
 
         thread_handler[1] = pi_thread_create(rightUartRx,
             (void *) &thread_arg[1], thread_name[1],
@@ -1309,5 +1308,5 @@ int main(void)
     }
 
     LOG_PRINT("Exiting\n");
-    return 0;
+    return 0;  
 }
