@@ -101,6 +101,7 @@ static int32_t frameCounter = 0;
 
 // UART-related event declarations
 pi_evt_t systemSetupComplete;
+pi_evt_t main_exit_wait;
 pi_evt_t mainEvt;
 SubMode subMode = AllOn;
 
@@ -1027,6 +1028,8 @@ void mainCode(void *arg)
 {
     (void) arg;
 
+    pi_evt_sig_init(&main_exit_wait);
+
     #ifdef IS_LEFT_CUP
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
         // Check in with watchdog early to prevent timeout during initialization
@@ -1035,9 +1038,6 @@ void mainCode(void *arg)
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         uartTraceEventInit();
     #endif
-
-    // Initialize systemSetupComplete event
-    pi_evt_sig_init(&systemSetupComplete);
 
     initPinsForI2C();
     if (initFxl6408() != PI_OK) {
@@ -1141,19 +1141,16 @@ void mainCode(void *arg)
 
     elevearAancInit(sfu_graph, Graph_feedforwardFilter1);
 
-    // Configure UART for H2H communication
-    uartConfigure(0);
-
     #ifdef IS_LEFT_CUP
         watchdogCheckin(30E6);
-    #else
-        // Signal that UART setup is complete (for UART trace event thread)
-        extern pi_evt_t uartSetupTask;
-        pi_evt_push(&uartSetupTask);
     #endif
 
     // Signal that system setup is complete (for UART threads)
     pi_evt_push(&systemSetupComplete);
+
+    #ifdef IS_LEFT_CUP
+        getBtSettings();
+    #endif
 
     while(1) {
         pi_evt_wait(&outerMicOut.frameReadyEvent);
@@ -1225,64 +1222,59 @@ void mainCode(void *arg)
 int main(void)
 {
     #ifdef IS_LEFT_CUP
-    // EXACT COPY from SaveInFlash master_code/src/main.c lines 178-180
-    pi_pad_function_set(POWER_CTRL,  PI_PAD_FUNC1);
-    pi_gpio_pin_configure(POWER_CTRL, PI_GPIO_OUTPUT | PI_GPIO_DRIVE_STRENGTH_LOW | PI_GPIO_PULL_DOWN);
-    pi_gpio_pin_write(POWER_CTRL, 1);
-
-    #ifdef IS_4_5_BOARD
-    initializeWatchdog();
-    watchdogCheckin(60E6);  // Immediate checkin with extended 60s timeout
-    #endif
-    LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
+        #ifdef IS_4_5_BOARD
+            initializeWatchdog();
+            initializePowerCtrlHigh();
+        #else
+            initializePowerCtrlHigh();
+        #endif
     #else
-        LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
         uartTraceEventInit();
     #endif
 
     pi_evt_sig_init(&systemSetupComplete);
     configurePttThreadNotification();
+    uartConfigure(0);
 
     #ifdef IS_LEFT_CUP
-    // Checkin before thread creation to prevent timeout during thread init
-    watchdogCheckin(60E6);
-    #define numberOfThreads         4
+        #define numberOfThreads NB_THREADS_LEFT_CUP
     #else
-    #define numberOfThreads         4
+        #define numberOfThreads 4
     #endif
 
     void *thread_handler[numberOfThreads] = {0};
     char thread_name[numberOfThreads][20] = {0};
+    thread_argument_t thread_arg[numberOfThreads] = {0};
 
     #ifdef IS_LEFT_CUP
         thread_handler[0] = pi_thread_create(mainCode,
-        NULL, thread_name[0],
-        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+            (void *) &thread_arg[0], thread_name[0],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
 
         thread_handler[1] = pi_thread_create(leftUartRx,
-            NULL, thread_name[1],
+            (void *) &thread_arg[1], thread_name[1],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
         thread_handler[2] = pi_thread_create(pttAdaptiveADCLeftCup,
-            NULL, thread_name[2],
+            (void *) &thread_arg[2], thread_name[2],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
         thread_handler[3] = pi_thread_create(leftButtonHandler,
-            NULL, thread_name[3],
+            (void *) &thread_arg[3], thread_name[3],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #else
         thread_handler[0] = pi_thread_create(mainCode,
-        NULL, thread_name[0],
-        configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
+            (void *) &thread_arg[0], thread_name[0],
+            configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(2));
 
         thread_handler[1] = pi_thread_create(rightUartRx,
-            NULL, thread_name[1],
+            (void *) &thread_arg[1], thread_name[1],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
 
         thread_handler[2] = pi_thread_create(pttAdaptiveADCRightCup,
-            NULL, thread_name[2],
+            (void *) &thread_arg[2], thread_name[2],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
 
         thread_handler[3] = pi_thread_create(uartTraceEventThread,
-            NULL, thread_name[3],
+            (void *) &thread_arg[3], thread_name[3],
             configMINIMAL_STACK_SIZE*8, tskIDLE_PRIORITY+(1));
     #endif
 
@@ -1305,5 +1297,6 @@ int main(void)
     }
 
     LOG_PRINT("Exiting\n");
+    #undef numberOfThreads
     return 0;
 }

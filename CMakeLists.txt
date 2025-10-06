@@ -31,6 +31,7 @@ LIST(APPEND TARGET_SRCS
      max17048.c
      fal_limiter.c
      fal_audio_architecture.c
+     fal_logging.c
      fg.c
      bluetooth.c
      adaptivePower.c
