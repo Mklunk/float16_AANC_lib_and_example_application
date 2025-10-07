@@ -585,7 +585,7 @@ void configureDenoiseMemInOut()
 pi_err_t graphBindMicTest(pi_sfu_graph_t* bindingGraph1, pi_sfu_graph_t* bindingGraph2, pi_sfu_graph_t* bindingGraph3, pi_sfu_graph_t* tdmGraph, pi_device_t *i2sDevice2, int microphoneTest, TdmGraphCase tdmGraphCase)
 {
     pi_err_t err = PI_OK;    
-    ancGBind(bindingGraph1, SFU_Name(AncG, fff), SFU_Name(AncG, bff), SFU_Name(AncG, fb), SFU_Name(AncG, pdmOut));
+    ancGBind(bindingGraph1, SFU_Name(AncG, outerFrontMicIn1), SFU_Name(AncG, outerRearMicIn1), SFU_Name(AncG, innerMicIn1), SFU_Name(AncG, pdmOut1));
     protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, micFront), SFU_Name(protectedTransparencyG, micRear), SFU_Name(protectedTransparencyG, micFeedback), SFU_Name(protectedTransparencyG, pdmOut));
     #ifdef IS_LEFT_CUP
         adcLGraphBind(tdmGraph, i2sDevice2, SFU_Name(AdcLeft, extRadio), SFU_Name(AdcLeft, radio), SFU_Name(AdcLeft, boomMic), SFU_Name(AdcLeft, bluetooth), SFU_Name(AdcLeft, boomTdmOut), SFU_Name(AdcLeft, btTdmOut), tdmGraphCase);
@@ -600,7 +600,7 @@ pi_err_t graphBindMicTest(pi_sfu_graph_t* bindingGraph1, pi_sfu_graph_t* binding
 pi_err_t graphBind(pi_sfu_graph_t* bindingGraph1, pi_sfu_graph_t* bindingGraph2, pi_sfu_graph_t* tdmGraph, pi_device_t *i2sDevice2)
 {
     pi_err_t err = PI_OK;    
-        ancGBind(bindingGraph1, SFU_Name(AncG, fff), SFU_Name(AncG, bff), SFU_Name(AncG, fb), SFU_Name(AncG, pdmOut));
+        ancGBind(bindingGraph1, SFU_Name(AncG, outerFrontMicIn1), SFU_Name(AncG, outerRearMicIn1), SFU_Name(AncG, innerMicIn1), SFU_Name(AncG, pdmOut1));
         protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, micFront), SFU_Name(protectedTransparencyG, micRear), SFU_Name(protectedTransparencyG, micFeedback), SFU_Name(protectedTransparencyG, pdmOut));
     #ifdef IS_LEFT_CUP
         adcLGraphBind(tdmGraph, i2sDevice2, SFU_Name(AdcLeft, extRadio), SFU_Name(AdcLeft, radio), SFU_Name(AdcLeft, boomMic), SFU_Name(AdcLeft, bluetooth), SFU_Name(AdcLeft, boomTdmOut), SFU_Name(AdcLeft, btTdmOut), NormalTdmOperation);
