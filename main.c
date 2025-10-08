@@ -1131,6 +1131,9 @@ void mainCode(void *arg)
     // printf("Graph opened\n");
 
     // Configure interfaces
+    // Setting audio clocks for synchronous SFU operation
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
     if (PI_OK != setup_pdm_stream(SAI_FB))                 { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
     if (PI_OK != setup_pdm_stream(SAI_FF_DAC))             { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
     if (PI_OK != bind_pdm_stream(SAI_FB))                  { err = PI_FAIL; LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
