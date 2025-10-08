@@ -65,8 +65,6 @@
 __attribute__((section(".heapl2ram"))) float outerMicPingPongBuffer[2][FRAME_ADVANCE];
 __attribute__((section(".heapl2ram"))) float innerMicPingPongBuffer[2][FRAME_ADVANCE];
 
-static pi_sfu_graph_t *sfu_graph;
-
 static pi_device_t sai_dev_pdm_fb;
 static pi_device_t sai_dev_pdm_ff_dac;
 
@@ -309,7 +307,7 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
             {SAI_FB, 2, 0},
             {SAI_FB, 3, 0},
         };
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, innerMicIn1), &itf_id[2])) // fb mic
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(ANC_GRAPH), SFU_Name(AncG, innerMicIn1), &itf_id[2])) // fb mic
         {
             err = PI_FAIL;
         }
@@ -323,15 +321,15 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
             {SAI_FF_DAC, 3, 0},
         };
 
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, pdmOut1), &itf_id[0]))
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(ANC_GRAPH), SFU_Name(AncG, pdmOut1), &itf_id[0]))
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, outerRearMicIn1), &itf_id[2])) // rear
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(ANC_GRAPH), SFU_Name(AncG, outerRearMicIn1), &itf_id[2])) // rear
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, outerFrontMicIn1), &itf_id[3])) // front
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(ANC_GRAPH), SFU_Name(AncG, outerFrontMicIn1), &itf_id[3])) // front
         {
             err = PI_FAIL;
         }
@@ -345,7 +343,7 @@ static void sfu_mem_out_interrupt_handler(void *arg) {
     SfuMemOut *memOut = (SfuMemOut *)arg;
 
     // Enqueue next buffer
-    pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[memOut->bufferIdx]);
+    pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
 
     // Update counters
     memOut->bufferCnt++;
@@ -359,7 +357,7 @@ static void sfu_mem_out_interrupt_handler(void *arg) {
 
 static pi_err_t setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
     // Get port refs
-    memOut->port = pi_sfu_mem_port_get(sfu_graph, id);
+    memOut->port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), id);
 
     if (memOut->port == NULL) {
         printf("Failed to get mem io references\n");
@@ -382,7 +380,7 @@ static pi_err_t setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
 
     // Enqueue first two buffers
     for (int i = 0; i < 2; i++) {
-        pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[i]);
+        pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[i]);
     }
 
     return PI_OK;
@@ -1152,7 +1150,6 @@ void mainCode(void *arg)
     else
     {
         set_graph_ctx(ANC_GRAPH, anc_graph);
-        sfu_graph = getGraph(ANC_GRAPH);
     }
 
     pi_sfu_graph_t *trans_graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);
@@ -1203,13 +1200,13 @@ void mainCode(void *arg)
     pi_i2s_ioctl(&sai_dev_pdm_fb, PI_I2S_IOCTL_START, NULL);
     pi_time_wait_us(30000);
     
-    pi_sfu_graph_load(sfu_graph);
+    pi_sfu_graph_load(getGraph(ANC_GRAPH));
     
     printf("Startup complete.\n");
 
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
 
-    elevearAancInit(sfu_graph, AncG_feedforwardFilter1);
+    elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
 
     #ifdef IS_LEFT_CUP
         watchdogCheckin(30E6);
