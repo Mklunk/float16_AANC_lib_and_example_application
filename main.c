@@ -40,7 +40,7 @@
 #include "graphs.h"
 
 #include "bsp/bsp.h"
-#include "build/Graph_L2_Descr.h"
+#include "build/AncG_L2_Descr.h"
 #include "sfu_pmsis_runtime.h"
 #include "dt.h"
 #include "fxl6408.h"
@@ -309,7 +309,7 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
             {SAI_FB, 2, 0},
             {SAI_FB, 3, 0},
         };
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, innerMicIn1), &itf_id[2])) // fb mic
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, innerMicIn1), &itf_id[2])) // fb mic
         {
             err = PI_FAIL;
         }
@@ -323,15 +323,15 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
             {SAI_FF_DAC, 3, 0},
         };
 
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, pdmOut1), &itf_id[0]))
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, pdmOut1), &itf_id[0]))
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[2])) // rear
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, outerRearMicIn1), &itf_id[2])) // rear
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[3])) // front
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(AncG, outerFrontMicIn1), &itf_id[3])) // front
         {
             err = PI_FAIL;
         }
@@ -395,11 +395,11 @@ static pi_err_t setup_mem_outs(void) {
     pi_evt_sig_init(&outerMicOut.frameReadyEvent);
     pi_evt_sig_init(&innerMicOut.frameReadyEvent);
 
-    if (PI_OK != setup_mem_out_channel(&outerMicOut, Graph_outerMicMemOut1))
+    if (PI_OK != setup_mem_out_channel(&outerMicOut, AncG_outerMicMemOut1))
     {
         err = PI_FAIL;
     }
-    if (PI_OK != setup_mem_out_channel(&innerMicOut, Graph_innerMicMemOut1))
+    if (PI_OK != setup_mem_out_channel(&innerMicOut, AncG_innerMicMemOut1))
     {
         err = PI_FAIL;
     }
@@ -430,21 +430,21 @@ static pi_err_t setup_mem_outs(void) {
 
 //     // Rx slot
 //     pi_sfu_i2s_itf_id_t rx_itf_id = {SAI_TDM, 0};
-//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn1), &rx_itf_id, &rx_stream_ch[0]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn2), &rx_itf_id, &rx_stream_ch[1]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn3), &rx_itf_id, &rx_stream_ch[2]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmIn4), &rx_itf_id, &rx_stream_ch[3]);
+//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmIn1), &rx_itf_id, &rx_stream_ch[0]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmIn2), &rx_itf_id, &rx_stream_ch[1]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmIn3), &rx_itf_id, &rx_stream_ch[2]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmIn4), &rx_itf_id, &rx_stream_ch[3]);
 
 //     // Tx slot
 //     pi_sfu_i2s_itf_id_t tx_itf_id = {SAI_TDM, 1};
-//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut1), &tx_itf_id, &tx_stream_ch[0]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut2), &tx_itf_id, &tx_stream_ch[1]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut3), &tx_itf_id, &tx_stream_ch[2]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut4), &tx_itf_id, &tx_stream_ch[3]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut5), &tx_itf_id, &tx_stream_ch[4]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut6), &tx_itf_id, &tx_stream_ch[5]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut7), &tx_itf_id, &tx_stream_ch[6]);
-//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(Graph, tdmOut8), &tx_itf_id, &tx_stream_ch[7]);
+//     err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut1), &tx_itf_id, &tx_stream_ch[0]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut2), &tx_itf_id, &tx_stream_ch[1]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut3), &tx_itf_id, &tx_stream_ch[2]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut4), &tx_itf_id, &tx_stream_ch[3]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut5), &tx_itf_id, &tx_stream_ch[4]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut6), &tx_itf_id, &tx_stream_ch[5]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut7), &tx_itf_id, &tx_stream_ch[6]);
+//     // err += pi_sfu_graph_i2s_bind(sfu_graph, SFU_Name(AncG, tdmOut8), &tx_itf_id, &tx_stream_ch[7]);
 //     if (err != 0)
 //     {
 //         printf("Unable to bind I2S(SAI: %d) to SFU STREAM block\n", SAI_TDM);
@@ -1125,7 +1125,7 @@ void mainCode(void *arg)
     // printf("SFU activated\n");
 
     // Open graph
-    sfu_graph = pi_sfu_graph_open(&SFU_RTD(Graph));
+    sfu_graph = pi_sfu_graph_open(&SFU_RTD(AncG));
     if (sfu_graph == NULL)
         printf("SFU graph open failed\n");
     // printf("Graph opened\n");
@@ -1154,7 +1154,7 @@ void mainCode(void *arg)
 
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
 
-    elevearAancInit(sfu_graph, Graph_feedforwardFilter1);
+    elevearAancInit(sfu_graph, AncG_feedforwardFilter1);
 
     #ifdef IS_LEFT_CUP
         watchdogCheckin(30E6);
