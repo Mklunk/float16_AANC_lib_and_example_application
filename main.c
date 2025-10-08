@@ -1048,12 +1048,8 @@ void rightUartRx()
 }
 #endif
 
-void mainCode(void *arg)
+static void logCupBanner(void)
 {
-    (void) arg;
-
-    pi_evt_sig_init(&main_exit_wait);
-
     #ifdef IS_LEFT_CUP
         LOG_PRINT("\n\t *** Elephant LEFT Cup ***\n");
         // Check in with watchdog early to prevent timeout during initialization
@@ -1061,41 +1057,29 @@ void mainCode(void *arg)
     #else
         LOG_PRINT("\n\n\t *** Elephant RIGHT Cup ***\n\n");
     #endif
+}
 
-    initPeripherals();
-    pi_err_t err = PI_OK;
-    float feedforwardSample, feedbackSample;
-    bool bootupComplete = false;
-    bool enableAdaptation = false;
-    uint32_t currentSample = 0;
-    uint8_t currentBuffer = 0;
-
-    /***********************************************************************************************
-     * Configure And open cluster.
-     **********************************************************************************************/
-    struct pi_device clusterDevice;
+static void openClusterOrExit(struct pi_device *clusterDevice)
+{
     struct pi_cluster_conf clusterConf;
     pi_cluster_conf_init(&clusterConf);
     clusterConf.cc_stack_size = STACK_SIZE;
     clusterConf.scratch_size  = 8 * SLAVE_STACK_SIZE;
-
-    clusterConf.id = 0; /* Set cluster ID. */
-                              // Enable the special icache for the master core
+    clusterConf.id = 0;
     clusterConf.icache_conf = PI_CLUSTER_MASTER_CORE_ICACHE_ENABLE |
-                              // Enable the prefetch for all the cores, it's a 9bits mask (from bit 2 to bit 10), each bit correspond to 1 core
                               PI_CLUSTER_ICACHE_PREFETCH_ENABLE |
-                              // Enable the icache for all the cores
                               PI_CLUSTER_ICACHE_ENABLE;
 
-    pi_open_from_conf(&clusterDevice, &clusterConf);
-    if (pi_cluster_open(&clusterDevice))  {
+    pi_open_from_conf(clusterDevice, &clusterConf);
+    if (pi_cluster_open(clusterDevice))
+    {
         printf("Cluster open failed !\n\r");
         pmsis_exit(PI_FAIL);
     }
+}
 
-    /***********************************************************************************************
-     * Do other stuff, pt. I
-     **********************************************************************************************/
+static void configurePerformanceSettings(void)
+{
     pi_freq_set(PI_FREQ_DOMAIN_CL,     150000000);
     pi_freq_set(PI_FREQ_DOMAIN_FC,     150000000);
     pi_freq_set(PI_FREQ_DOMAIN_PERIPH, 150000000);
@@ -1103,37 +1087,33 @@ void mainCode(void *arg)
     pi_pmu_voltage_set(PI_PMU_VOLTAGE_DOMAIN_CHIP, 800);
 
     pi_time_wait_us(30000);
-
     printf("Hello again!\n");
+}
 
-    /***********************************************************************************************
-     * Configure OS task that will be used to trigger processing of chunk received from MEM_OUT.
-     **********************************************************************************************/
-    struct pi_cluster_task clusterTask;
-    pi_cluster_task(&clusterTask, (void (*)(void *))elevearAancProcessClusterTask, NULL);
-    void *stacks = pi_cl_l1_scratch_alloc(&clusterDevice, &clusterTask, 8*SLAVE_STACK_SIZE);
-    pi_cluster_task_stacks(&clusterTask, stacks, SLAVE_STACK_SIZE);
+static void prepareClusterTask(struct pi_device *clusterDevice, struct pi_cluster_task *clusterTask)
+{
+    pi_cluster_task(clusterTask, (void (*)(void *))elevearAancProcessClusterTask, NULL);
+    void *stacks = pi_cl_l1_scratch_alloc(clusterDevice, clusterTask, 8 * SLAVE_STACK_SIZE);
+    pi_cluster_task_stacks(clusterTask, stacks, SLAVE_STACK_SIZE);
+}
 
-    /***********************************************************************************************
-     * Do other stuff, pt. II
-     **********************************************************************************************/
-    pi_sfu_conf_t conf = { .sfu_frequency=150000000 };
+static void openSfuDeviceAndGraphs(void)
+{
+    pi_sfu_conf_t conf = { .sfu_frequency = 150000000 };
     if (pi_sfu_open(&conf))
     {
-        err = PI_FAIL;
         LOG_PRINT("ERROR: SFU device open failed\n");
     }
 
     int32_t common_rg_id = 0;
 
-#ifdef IS_LEFT_CUP
-    pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
-#else
-    pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
-#endif
+    #ifdef IS_LEFT_CUP
+        pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
+    #else
+        pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
+    #endif
     if (local_tdm_graph == NULL)
     {
-        err = PI_FAIL;
         LOG_PRINT("ERROR: Failed to open TDM graph\n");
     }
     else
@@ -1144,7 +1124,6 @@ void mainCode(void *arg)
     pi_sfu_graph_t *anc_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AncG), 0, &common_rg_id);
     if (anc_graph == NULL)
     {
-        err = PI_FAIL;
         LOG_PRINT("ERROR: SFU graph open failed\n");
     }
     else
@@ -1155,7 +1134,6 @@ void mainCode(void *arg)
     pi_sfu_graph_t *trans_graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);
     if (trans_graph == NULL)
     {
-        err = PI_FAIL;
         LOG_PRINT("ERROR: Failed to open transparency graph\n");
     }
     else
@@ -1163,14 +1141,13 @@ void mainCode(void *arg)
         set_graph_ctx(TRANSPARENCY_GRAPH, trans_graph);
     }
 
-#ifdef IS_LEFT_CUP
-    pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(LeftMicTestG), common_rg_id, NULL);
-#else
-    pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(RightMicTestG), common_rg_id, NULL);
-#endif
+    #ifdef IS_LEFT_CUP
+        pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(LeftMicTestG), common_rg_id, NULL);
+    #else
+        pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(RightMicTestG), common_rg_id, NULL);
+    #endif
     if (mic_graph == NULL)
     {
-        err = PI_FAIL;
         LOG_PRINT("ERROR: Failed to open mic test graph\n");
     }
     else
@@ -1180,32 +1157,60 @@ void mainCode(void *arg)
 
     setCurGraph(ANC_GRAPH);
     setPrevGraph(ANC_GRAPH);
+}
 
-    // Configure interfaces
-    // Setting audio clocks for synchronous SFU operation
-    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
-    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
-    if (PI_OK != setup_pdm_stream(SAI_FB))                 { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
-    if (PI_OK != setup_pdm_stream(SAI_FF_DAC))             { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
-    if (PI_OK != init_buffers())                           { err = PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
-    // Initializing limiter
+static void configureAudioInterfaces(void)
+{
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
+    if (PI_OK != setup_pdm_stream(SAI_FB))                              { LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
+    if (PI_OK != setup_pdm_stream(SAI_FF_DAC))                          { LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
+    if (PI_OK != init_buffers())                                        { LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
+
+    // Initialize limiter and supporting processing stages
     initLimiter();
-    // Initialize limiter buffers, mixers, and associated biquad filters
     initMultiRateMultiBandLimiter();
-    if (PI_OK != bind_pdm_stream(SAI_FB))                  { err = PI_FAIL; LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
-    if (PI_OK != bind_pdm_stream(SAI_FF_DAC))              { err = PI_FAIL; LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
-    if (PI_OK != setup_mem_outs())                         { err = PI_FAIL; LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }
 
-    
-    // pi_perf_conf((1 << PI_PERF_CYCLES) | (1 << PI_PERF_ACTIVE_CYCLES));
-    // pi_perf_reset();
-    
+    if (PI_OK != bind_pdm_stream(SAI_FB))                               { LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
+    if (PI_OK != bind_pdm_stream(SAI_FF_DAC))                           { LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
+    if (PI_OK != setup_mem_outs())                                      { LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }
+}
+
+static void startAudioStreams(void)
+{
     pi_i2s_ioctl(&sai_dev_pdm_ff_dac, PI_I2S_IOCTL_START, NULL);
     pi_i2s_ioctl(&sai_dev_pdm_fb, PI_I2S_IOCTL_START, NULL);
     pi_time_wait_us(30000);
-    
+}
+
+void mainCode(void *arg)
+{
+    (void) arg;
+
+    pi_evt_sig_init(&main_exit_wait);
+
+    logCupBanner();
+
+    initPeripherals();
+    bool bootupComplete = false;
+    bool enableAdaptation = false;
+    uint32_t currentSample = 0;
+    uint8_t currentBuffer = 0;
+
+    struct pi_device clusterDevice;
+    openClusterOrExit(&clusterDevice);
+
+    configurePerformanceSettings();
+
+    struct pi_cluster_task clusterTask;
+    prepareClusterTask(&clusterDevice, &clusterTask);
+
+    openSfuDeviceAndGraphs();
+    configureAudioInterfaces();
+    startAudioStreams();
+
     pi_sfu_graph_load(getGraph(ANC_GRAPH));
-    
+
     printf("Startup complete.\n");
 
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
@@ -1223,15 +1228,15 @@ void mainCode(void *arg)
         getBtSettings();
     #endif
 
-    while(1) {
+    while (1) {
         pi_evt_wait(&outerMicOut.frameReadyEvent);
         pi_evt_wait(&innerMicOut.frameReadyEvent);
         //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
         pi_evt_sig_init(&outerMicOut.frameReadyEvent);
         pi_evt_sig_init(&innerMicOut.frameReadyEvent);
 
-        feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
-        feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+        float feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+        float feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
 
         outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
         innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
@@ -1249,12 +1254,9 @@ void mainCode(void *arg)
 
             pi_cluster_send_task_to_cl_async(&clusterDevice, &clusterTask, &dummyTask);
 
-            if (currentBuffer == 0) {
-                currentBuffer = 1;
-            } else {
-                currentBuffer = 0;
-            }
-            if (frameCounter == 375)
+            currentBuffer ^= 1U;
+
+            if (++frameCounter == 375)
             {
                 printf("Frame Advance has taken place\n\n");
                 frameCounter = 0;
@@ -1262,28 +1264,22 @@ void mainCode(void *arg)
                     watchdogCheckin(35E6);
                 #endif
             }
-            else
-            {
-                frameCounter = frameCounter + 1;
-            }
         }
 
-        if (!bootupComplete) {
-            if (outerMicOut.bufferCnt == 48000) {
-                bootupComplete = true;
+        if (!bootupComplete && outerMicOut.bufferCnt == 48000)
+        {
+            bootupComplete = true;
+            enableAdaptation = true;
 
-                enableAdaptation = true;
-
-                printf("boot complete\n");
-                // pi_perf_start();
-            }
-        } else {
-            if (outerMicOut.bufferCnt == 48000 + 240000) {
-                // pi_perf_stop();
-                // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
-                // float cycles = (float)pi_perf_read(PI_PERF_CYCLES);
-                // printf("After 10s run: %f active cycles / %f cycles, load: %.2f%%.\n", active_cycles, cycles, active_cycles / cycles * 100.0f);
-            }
+            printf("boot complete\n");
+            // pi_perf_start();
+        }
+        else if (bootupComplete && outerMicOut.bufferCnt == 48000 + 240000)
+        {
+            // pi_perf_stop();
+            // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
+            // float cycles = (float)pi_perf_read(PI_PERF_CYCLES);
+            // printf("After 10s run: %f active cycles / %f cycles, load: %.2f%%.\n", active_cycles, cycles, active_cycles / cycles * 100.0f);
         }
     }
 
