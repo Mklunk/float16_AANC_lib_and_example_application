@@ -1121,14 +1121,68 @@ void mainCode(void *arg)
      **********************************************************************************************/
     pi_sfu_conf_t conf = { .sfu_frequency=150000000 };
     if (pi_sfu_open(&conf))
-        printf("SFU device open failed\n");
-    // printf("SFU activated\n");
+    {
+        err = PI_FAIL;
+        LOG_PRINT("ERROR: SFU device open failed\n");
+    }
 
-    // Open graph
-    sfu_graph = pi_sfu_graph_open(&SFU_RTD(AncG));
-    if (sfu_graph == NULL)
-        printf("SFU graph open failed\n");
-    // printf("Graph opened\n");
+    int32_t common_rg_id = 0;
+
+#ifdef IS_LEFT_CUP
+    pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
+#else
+    pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
+#endif
+    if (local_tdm_graph == NULL)
+    {
+        err = PI_FAIL;
+        LOG_PRINT("ERROR: Failed to open TDM graph\n");
+    }
+    else
+    {
+        set_tdm_graph(local_tdm_graph);
+    }
+
+    pi_sfu_graph_t *anc_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AncG), 0, &common_rg_id);
+    if (anc_graph == NULL)
+    {
+        err = PI_FAIL;
+        LOG_PRINT("ERROR: SFU graph open failed\n");
+    }
+    else
+    {
+        set_graph_ctx(ANC_GRAPH, anc_graph);
+        sfu_graph = getGraph(ANC_GRAPH);
+    }
+
+    pi_sfu_graph_t *trans_graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);
+    if (trans_graph == NULL)
+    {
+        err = PI_FAIL;
+        LOG_PRINT("ERROR: Failed to open transparency graph\n");
+    }
+    else
+    {
+        set_graph_ctx(TRANSPARENCY_GRAPH, trans_graph);
+    }
+
+#ifdef IS_LEFT_CUP
+    pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(LeftMicTestG), common_rg_id, NULL);
+#else
+    pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(RightMicTestG), common_rg_id, NULL);
+#endif
+    if (mic_graph == NULL)
+    {
+        err = PI_FAIL;
+        LOG_PRINT("ERROR: Failed to open mic test graph\n");
+    }
+    else
+    {
+        set_graph_ctx(MIC_TEST_GRAPH, mic_graph);
+    }
+
+    setCurGraph(ANC_GRAPH);
+    setPrevGraph(ANC_GRAPH);
 
     // Configure interfaces
     // Setting audio clocks for synchronous SFU operation
@@ -1136,6 +1190,7 @@ void mainCode(void *arg)
     if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
     if (PI_OK != setup_pdm_stream(SAI_FB))                 { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
     if (PI_OK != setup_pdm_stream(SAI_FF_DAC))             { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
+    if (PI_OK != init_buffers())                           { err = PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
     if (PI_OK != bind_pdm_stream(SAI_FB))                  { err = PI_FAIL; LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
     if (PI_OK != bind_pdm_stream(SAI_FF_DAC))              { err = PI_FAIL; LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
     if (PI_OK != setup_mem_outs())                         { err = PI_FAIL; LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }

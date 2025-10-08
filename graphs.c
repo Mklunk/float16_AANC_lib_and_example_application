@@ -142,6 +142,22 @@ void setPrevGraph(uint8_t oldGraph)
     prevGraph = getGraphCtx(oldGraph);
 }
 
+void set_graph_ctx(uint8_t graphNum, pi_sfu_graph_t *graph)
+{
+    graph_ctx *ctx = getGraphCtx(graphNum);
+
+    if (ctx != NULL)
+    {
+        ctx->graphNum = graphNum;
+        ctx->graph = graph;
+    }
+}
+
+void set_tdm_graph(pi_sfu_graph_t *graph)
+{
+    tdm_graph = graph;
+}
+
 // OPENING SFU
 pi_err_t open_sfu()
 {

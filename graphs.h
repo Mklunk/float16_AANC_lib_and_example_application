@@ -39,6 +39,8 @@ graph_ctx* getGraphCtx(uint8_t graphNum);
 pi_sfu_graph_t* getGraph(uint8_t graphNum);
 void setCurGraph(uint8_t newGraph);
 void setPrevGraph(uint8_t oldGraph);
+void set_graph_ctx(uint8_t graphNum, pi_sfu_graph_t *graph);
+void set_tdm_graph(pi_sfu_graph_t *graph);
 
 void setIsBoomMicRoutedThroughTDM(uint8_t isRouted);
 uint8_t getIsBoomMicRoutedThroughTDM();
