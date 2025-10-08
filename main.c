@@ -1188,6 +1188,10 @@ void mainCode(void *arg)
     if (PI_OK != setup_pdm_stream(SAI_FB))                 { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
     if (PI_OK != setup_pdm_stream(SAI_FF_DAC))             { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
     if (PI_OK != init_buffers())                           { err = PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
+    // Initializing limiter
+    initLimiter();
+    // Initialize limiter buffers, mixers, and associated biquad filters
+    initMultiRateMultiBandLimiter();
     if (PI_OK != bind_pdm_stream(SAI_FB))                  { err = PI_FAIL; LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
     if (PI_OK != bind_pdm_stream(SAI_FF_DAC))              { err = PI_FAIL; LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
     if (PI_OK != setup_mem_outs())                         { err = PI_FAIL; LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }
