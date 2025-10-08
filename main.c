@@ -1209,8 +1209,12 @@ void mainCode(void *arg)
     configureAudioInterfaces();
     startAudioStreams();
 
-    pi_sfu_graph_load(getGraph(ANC_GRAPH));
     pi_sfu_graph_load(getGraph(TDM_GRAPH));
+
+    // enqueue_mem_out_transfers();
+    // enqueue_mem_in_transfers();
+
+    pi_sfu_graph_load(getGraph(ANC_GRAPH));
 
     printf("Startup complete.\n");
 
