@@ -263,73 +263,81 @@ void modeSwitch(uint8_t graphNum)
 
 }
 
-static int open_pdm_for_fb() {
-    int err = 0;
-
-    sai_pad_init(SAI_FB);
-
-    struct pi_i2s_conf i2s_conf;
-    pi_i2s_conf_init(&i2s_conf);
-
-    i2s_conf.itf = SAI_FB;
-    i2s_conf.options = PI_I2S_OPT_REF_CLK_FAST;
-    i2s_conf.frame_clk_freq = PDM_CLK_FREQ;
-    i2s_conf.mode = PI_I2S_MODE_PDM;
-    i2s_conf.pdm_direction = 0b10;
-
-    pi_open_from_conf(&sai_dev_pdm_fb, &i2s_conf);
-
-    if (pi_i2s_open(&sai_dev_pdm_fb))
-        return -1;
-
-    // Connect to SFU
-    pi_sfu_pdm_itf_id_t itf_id[4] ={
-        {SAI_FB,0,0},
-        {SAI_FB,1,0},
-        {SAI_FB,2,0},
-        {SAI_FB,3,0},
-    };
-    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[0]);
-    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[1]);
-    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, innerMicIn1), &itf_id[2]); // fb mic
-    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, micIn4), &itf_id[3]);
-    if (err != 0)
-        return -1;
-
-    return 0;
-}
-
-static int open_pdm_for_ff_and_dac() {
-    int err = 0;
-
+static pi_err_t setup_pdm_stream(uint8_t sai_port)
+{
+    pi_device_t *pdm_dev = NULL;
     pi_i2s_conf_t i2s_conf;
-    pi_i2s_conf_init(&i2s_conf);
 
+    switch (sai_port)
+    {
+    case SAI_FB:
+        pdm_dev = &sai_dev_pdm_fb;
+        break;
+    case SAI_FF_DAC:
+        pdm_dev = &sai_dev_pdm_ff_dac;
+        break;
+    default:
+        return PI_FAIL;
+    }
+
+    sai_pad_init(sai_port);
+
+    pi_i2s_conf_init(&i2s_conf);
     i2s_conf.mode               = PI_I2S_MODE_PDM;
     i2s_conf.frame_clk_freq     = PDM_CLK_FREQ;
-    i2s_conf.itf                = SAI_FF_DAC;
+    i2s_conf.itf                = sai_port;
     i2s_conf.options            = PI_I2S_OPT_REF_CLK_FAST;
     i2s_conf.pdm_direction      = 0b10;
 
-    pi_open_from_conf(&sai_dev_pdm_ff_dac, &i2s_conf);
-    if (pi_i2s_open(&sai_dev_pdm_ff_dac))
-        return -1;
+    pi_open_from_conf(pdm_dev, &i2s_conf);
+    if (pi_i2s_open(pdm_dev))
+    {
+        return PI_FAIL;
+    }
+    return PI_OK;
+}
 
-    pi_sfu_pdm_itf_id_t itf_id[4] ={
-        {SAI_FF_DAC,0,1},
-        {SAI_FF_DAC,1,0},
-        {SAI_FF_DAC,2,0},
-        {SAI_FF_DAC,3,0},
-    };
+static pi_err_t bind_pdm_stream(uint8_t sai_port)
+{
+    pi_err_t err = PI_OK;
 
-    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, pdmOut1), &itf_id[0]);
-    // err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, micIn2), &itf_id[1]);
-    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[2]); // rear
-    err += pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[3]); // front
-    if (err != 0)
-        return -1;
+    if (sai_port == SAI_FB)
+    {
+        pi_sfu_pdm_itf_id_t itf_id[4] = {
+            {SAI_FB, 0, 0},
+            {SAI_FB, 1, 0},
+            {SAI_FB, 2, 0},
+            {SAI_FB, 3, 0},
+        };
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, innerMicIn1), &itf_id[2])) // fb mic
+        {
+            err = PI_FAIL;
+        }
+    }
+    else if (sai_port == SAI_FF_DAC)
+    {
+        pi_sfu_pdm_itf_id_t itf_id[4] = {
+            {SAI_FF_DAC, 0, 1},
+            {SAI_FF_DAC, 1, 0},
+            {SAI_FF_DAC, 2, 0},
+            {SAI_FF_DAC, 3, 0},
+        };
 
-    return 0;
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, pdmOut1), &itf_id[0]))
+        {
+            err = PI_FAIL;
+        }
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerRearMicIn1), &itf_id[2])) // rear
+        {
+            err = PI_FAIL;
+        }
+        if (PI_OK != pi_sfu_graph_pdm_bind(sfu_graph, SFU_Name(Graph, outerFrontMicIn1), &itf_id[3])) // front
+        {
+            err = PI_FAIL;
+        }
+    }
+
+    return err;
 }
 
 
@@ -349,13 +357,13 @@ static void sfu_mem_out_interrupt_handler(void *arg) {
 }
 
 
-static int setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
+static pi_err_t setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
     // Get port refs
     memOut->port = pi_sfu_mem_port_get(sfu_graph, id);
 
     if (memOut->port == NULL) {
         printf("Failed to get mem io references\n");
-        return -1;
+        return PI_FAIL;
     }
 
     // Prepare buffer transfer callback
@@ -367,7 +375,7 @@ static int setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
     // Allocate IO buffers
     for (int i = 0; i < 2; i++) {
         void *data = pi_l2_malloc(1 * sizeof(int32_t));
-        if (data == NULL) return -1;
+        if (data == NULL) return PI_FAIL;
         pi_sfu_buffer_init(&memOut->buffers[i], data, 1, sizeof(int32_t));
         memOut->buffers[i].task = &memOut->sfuOutEvent;
     }
@@ -377,18 +385,24 @@ static int setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
         pi_sfu_enqueue(sfu_graph, memOut->port, &memOut->buffers[i]);
     }
 
-    return 0;
+    return PI_OK;
 }
 
 
-static int setup_mem_outs() {
-    int err = 0;
+static pi_err_t setup_mem_outs(void) {
+    pi_err_t err = PI_OK;
 
     pi_evt_sig_init(&outerMicOut.frameReadyEvent);
     pi_evt_sig_init(&innerMicOut.frameReadyEvent);
 
-    err += setup_mem_out_channel(&outerMicOut, Graph_outerMicMemOut1);
-    err += setup_mem_out_channel(&innerMicOut, Graph_innerMicMemOut1);
+    if (PI_OK != setup_mem_out_channel(&outerMicOut, Graph_outerMicMemOut1))
+    {
+        err = PI_FAIL;
+    }
+    if (PI_OK != setup_mem_out_channel(&innerMicOut, Graph_innerMicMemOut1))
+    {
+        err = PI_FAIL;
+    }
     return err;
 }
 
@@ -1114,7 +1128,7 @@ void mainCode(void *arg)
     #endif
 
     initPeripherals();
-    int err = 0;
+    pi_err_t err = PI_OK;
     float feedforwardSample, feedbackSample;
     bool bootupComplete = false;
     bool enableAdaptation = false;
@@ -1180,19 +1194,11 @@ void mainCode(void *arg)
     // printf("Graph opened\n");
 
     // Configure interfaces
-    err += open_pdm_for_fb();
-    if (err != 0)
-        printf("PDM interface init failed\n");
-    // printf("PDM Rx interface configured\n");
-
-    err += open_pdm_for_ff_and_dac();
-    if (err != 0)
-        printf("PDM output interface init failed\n");
-    // printf("PDM output interface configured\n");
-
-    err = setup_mem_outs();
-    if (err != 0)
-        printf("Memory transfer init failed\n");
+    if (PI_OK != setup_pdm_stream(SAI_FB))                 { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
+    if (PI_OK != setup_pdm_stream(SAI_FF_DAC))             { err = PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
+    if (PI_OK != bind_pdm_stream(SAI_FB))                  { err = PI_FAIL; LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
+    if (PI_OK != bind_pdm_stream(SAI_FF_DAC))              { err = PI_FAIL; LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
+    if (PI_OK != setup_mem_outs())                         { err = PI_FAIL; LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }
 
     
     // pi_perf_conf((1 << PI_PERF_CYCLES) | (1 << PI_PERF_ACTIVE_CYCLES));
