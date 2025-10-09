@@ -120,6 +120,8 @@ Nodes:
     [i=[1:numEars:1]] innerMicIn[i]      = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     [i=[1:numEars:1]] outerFrontMicIn[i] = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     [i=[1:numEars:1]] outerRearMicIn[i]  = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
+    tdmMemIn =     Node(MEM_IN.0);
+    DUMMY_MEMOUT =     Node(MEM_OUT);
 
     // Pipes
     [i=[1:numEars:1]] innerMicPipe[i]      = Node(PIPELINE.0);
@@ -233,6 +235,8 @@ Configures:
 
 
 Connects:
+
+    Connect(tdmMemIn, DUMMY_MEMOUT);
     [i=[1:numEars:1]] Connect(innerMicIn[i], innerMicPipe[i]);
     [i=[1:numEars:1]] Connect(outerFrontMicIn[i], outerFrontMicPipe[i]);
     [i=[1:numEars:1]] Connect(outerRearMicIn[i], outerRearMicPipe[i]);
