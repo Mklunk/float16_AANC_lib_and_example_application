@@ -1175,8 +1175,8 @@ static void openSfuDeviceAndGraphs(void)
         set_graph_ctx(MIC_TEST_GRAPH, mic_graph);
     }
 
-    setCurGraph(TRANSPARENCY_GRAPH);
-    setPrevGraph(TRANSPARENCY_GRAPH);
+    setCurGraph(ANC_GRAPH);
+    setPrevGraph(ANC_GRAPH);
 }
 
 static void configureAudioInterfaces(void)
@@ -1238,7 +1238,7 @@ void mainCode(void *arg)
     }
     
     pi_sfu_graph_load(getGraph(TDM_GRAPH));
-    pi_sfu_graph_load(getGraph(TRANSPARENCY_GRAPH));
+    pi_sfu_graph_load(getGraph(CUR_GRAPH));
 
     printf("Startup complete.\n");
 
