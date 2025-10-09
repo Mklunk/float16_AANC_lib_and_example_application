@@ -311,6 +311,12 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
         {
             err = PI_FAIL;
         }
+
+        // Bind TRANSPARENCY_GRAPH feedback mic
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micFeedback), &itf_id[2])) // fb mic
+        {
+            err = PI_FAIL;
+        }
     }
     else if (sai_port == SAI_FF_DAC)
     {
@@ -330,6 +336,20 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
             err = PI_FAIL;
         }
         if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(ANC_GRAPH), SFU_Name(AncG, outerFrontMicIn1), &itf_id[3])) // front
+        {
+            err = PI_FAIL;
+        }
+
+        // Bind TRANSPARENCY_GRAPH
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, pdmOut), &itf_id[0]))
+        {
+            err = PI_FAIL;
+        }
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micRear), &itf_id[2])) // rear
+        {
+            err = PI_FAIL;
+        }
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micFront), &itf_id[3])) // front
         {
             err = PI_FAIL;
         }
@@ -1155,8 +1175,8 @@ static void openSfuDeviceAndGraphs(void)
         set_graph_ctx(MIC_TEST_GRAPH, mic_graph);
     }
 
-    setCurGraph(ANC_GRAPH);
-    setPrevGraph(ANC_GRAPH);
+    setCurGraph(TRANSPARENCY_GRAPH);
+    setPrevGraph(TRANSPARENCY_GRAPH);
 }
 
 static void configureAudioInterfaces(void)
@@ -1218,7 +1238,7 @@ void mainCode(void *arg)
     }
     
     pi_sfu_graph_load(getGraph(TDM_GRAPH));
-    pi_sfu_graph_load(getGraph(ANC_GRAPH));
+    pi_sfu_graph_load(getGraph(TRANSPARENCY_GRAPH));
 
     printf("Startup complete.\n");
 
