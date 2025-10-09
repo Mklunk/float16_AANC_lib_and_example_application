@@ -397,7 +397,7 @@ void retrieve_mem_ports()
             tdm_memout_port[0] = pi_sfu_mem_port_get(tdm_graph, SFU_Name(AdcRight, tdmMemOut));
         
     #endif
-        // tdm_memin_port[0][0] = pi_sfu_mem_port_get(graph0.graph, SFU_Name(AncG, tdmMemIn));
+        tdm_memin_port[0][0] = pi_sfu_mem_port_get(graph0.graph, SFU_Name(AncG, tdmMemIn));
         tdm_memin_port[1][0] = pi_sfu_mem_port_get(graph1.graph, SFU_Name(protectedTransparencyG, tdmMemIn));
 }
 
