@@ -114,6 +114,24 @@ Filters:
         }
     };
 
+        LIMITER_PARAMETERS =
+    {
+        LIMITER,
+        {   
+        //  GSm0, GSm1
+            8304722, 83885,     // gain smooth
+        //  ESmU0,   ESmU1
+            4194304, 4194304,   // envelope smooth up
+        //  ESmD0,   ESmD1
+            8367636, 20971,     // envelope smooth down
+        //  KLow     KUp
+            4996776, 14082828, // knee thresholds (9dB)
+        //  HC0      HC1        HC2        HC3         HC4        HC5
+            8825263, -60131372, 165356217, -226595183, 138739640, 3282384 // knee coeffs
+        }
+    };
+
+
 
 Nodes:
     // Inputs
@@ -121,7 +139,6 @@ Nodes:
     [i=[1:numEars:1]] outerFrontMicIn[i] = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     [i=[1:numEars:1]] outerRearMicIn[i]  = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     tdmMemIn =     Node(MEM_IN.0);
-    DUMMY_MEMOUT =     Node(MEM_OUT);
 
     // Pipes
     [i=[1:numEars:1]] innerMicPipe[i]      = Node(PIPELINE.0);
@@ -171,9 +188,26 @@ Nodes:
     [i=[1:numEars:1]] innerMicMemOut[i] = Node(MEM_OUT);
     [i=[1:numEars:1]] feedbackMemOut[i] = Node(MEM_OUT);
     [i=[1:numEars:1]] pdmOut[i]         = Node(PDM_OUT.(i), 1, MODULATOR_LIN); // 384 kHz PCM -> 3.072 MHz PDM
+    btResample =    Node(RESAMPLER.1, 8, 0);
+    btAntiImage =   Node(GFU.0, ANTI_ALIASING_LOWPASS);
+    tdmLimiter =    Node(LIMITER.0, 0, LIMITER_PARAMETERS);
+    memNorm =      Node(NORMSAT.1);
 
+    outMixer  = Node(MIXER.0, 2);
+    volumeControl             = Node(GFU.(1), DUMMY_FILTER);
+    outputNormsatFinal        = Node(NORMSAT.(1));
 
 Configures:
+    outputNormsatFinal.Scaling                              = 0;
+    outputNormsatFinal.EnableSat                            = 1;
+    outputNormsatFinal.Precision                            = 23;
+    btAntiImage.ExtendedPrecision    = 1;
+    memNorm.EnableSat = 1;
+    memNorm.Precision = 31;
+    memNorm.Scaling = -5;
+        outMixer.1.Blocking = 0;
+    volumeControl.VolumeEnable = 1;
+    volumeControl.Volume = 0;  // Volume ID is 0
     // For the CIC settings we chose, our PDM_IN block outputs Q23 data. Since we have 32 bits available inside the SFU, let's amplify
     // the signal a bit. Since the Q23 data appears to reach values up to +10 dBFS, let's shift only by 6 bits instead of by 8.
     [i=[1:numEars:1]] innerMicInputShifter[i].Scaling        = 0;
@@ -233,10 +267,12 @@ Configures:
     [i=[1:numEars:1]] outerMicFdecLpf[i].ExtendedPrecision = 1;
     [i=[1:numEars:1]] innerMicFdecLpf[i].ExtendedPrecision = 1;
 
+    tdmMemIn.Frequency = 48000;
+    tdmMemIn.Clock = CLK_AUD0;
+
 
 Connects:
 
-    Connect(tdmMemIn, DUMMY_MEMOUT);
     [i=[1:numEars:1]] Connect(innerMicIn[i], innerMicPipe[i]);
     [i=[1:numEars:1]] Connect(outerFrontMicIn[i], outerFrontMicPipe[i]);
     [i=[1:numEars:1]] Connect(outerRearMicIn[i], outerRearMicPipe[i]);
@@ -280,7 +316,18 @@ Connects:
     [i=[1:numEars:1]] Connect(feedforwardSplitter[i].1, ffFbMixer[i].1);
 
     [i=[1:numEars:1]] Connect(ffFbMixer[i], outputTruncater[i]);
-    [i=[1:numEars:1]] Connect(outputTruncater[i], pdmOut[i]);
+    [i=[1:numEars:1]] Connect(outputTruncater[i], outMixer.0);    
+
+    Connect(tdmMemIn, btResample);
+    Connect(btResample, btAntiImage);
+    Connect(btAntiImage, tdmLimiter);
+    Connect(tdmLimiter, memNorm);
+    Connect(memNorm, outMixer.1);
+    
+    Connect(outMixer, volumeControl);
+    Connect(volumeControl, outputNormsatFinal);
+    Connect(outputNormsatFinal, pdmOut1);
+
 
 
 SFU_CloseGraph();

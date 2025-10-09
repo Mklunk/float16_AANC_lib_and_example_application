@@ -1,5 +1,6 @@
 {
     "files.associations": {
-        "fal_logging.h": "c"
+        "fal_logging.h": "c",
+        "*.src": "c"
     }
 }
