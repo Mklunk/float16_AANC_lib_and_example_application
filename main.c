@@ -1211,6 +1211,11 @@ void mainCode(void *arg)
 
     enqueue_mem_out_transfers();
     enqueue_mem_in_transfers();
+    if (getCurGraphNum() == TRANSPARENCY_GRAPH)
+    {
+        enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], getGraphCtx(TRANSPARENCY_GRAPH), limiterMemOutSfuFcBuffers[0]);
+        enqueue_limiter_mem_in_transfers(limiterMemInPort[0], getGraphCtx(TRANSPARENCY_GRAPH), limiterMemInFcSfuBuffers[0]);
+    }
     
     pi_sfu_graph_load(getGraph(TDM_GRAPH));
     pi_sfu_graph_load(getGraph(ANC_GRAPH));
