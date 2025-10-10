@@ -1175,8 +1175,8 @@ static void openSfuDeviceAndGraphs(void)
         set_graph_ctx(MIC_TEST_GRAPH, mic_graph);
     }
 
-    setCurGraph(ANC_GRAPH);
-    setPrevGraph(ANC_GRAPH);
+    setCurGraph(TRANSPARENCY_GRAPH);
+    setPrevGraph(TRANSPARENCY_GRAPH);
 }
 
 static void configureAudioInterfaces(void)
