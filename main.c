@@ -1271,6 +1271,19 @@ void mainCode(void *arg)
     LOG_PRINT("Entering mainCode.\n");
     pi_evt_sig_init(&main_exit_wait);
 
+    bool bootupComplete = false;
+    bool enableAdaptation = false;
+    uint32_t currentSample = 0;
+    uint8_t currentBuffer = 0;
+
+    struct pi_device clusterDevice;
+    openClusterOrExit(&clusterDevice);
+
+    configurePerformanceSettings();
+
+    struct pi_cluster_task clusterTask;
+    prepareClusterTask(&clusterDevice, &clusterTask);
+
     // The right board will send a boot up message to the left board, and wait until it gets an ack back from the left board
     #if !defined(IS_LEFT_CUP) && !defined(IS_RIGHT_W_FAST_REF)
     initializeFlasherCallbacks();
