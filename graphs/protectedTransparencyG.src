@@ -281,7 +281,6 @@ Nodes:
     micFeedback                                             = Node(PDM_IN.2, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     pdmOut                                                  = Node(PDM_OUT.0, 1, PDM_INTERPOLATION_FILTER);
 
-    tdmMemIn                                                = Node(MEM_IN);
     fcSfuMemoryIn                                           = Node(MEM_IN);
     sfuFcMemoryOut                                          = Node(MEM_OUT);
 
@@ -296,10 +295,8 @@ Nodes:
     resampler12To48kHz                                      = Node(RESAMPLER.0, 4, 0);
     resampler48To12kHz                                      = Node(RESAMPLER.1, -4, 0);
     resampler48To384kHz                                     = Node(RESAMPLER.2, 8, 0);
-    resampler48To384kHzTDM                                  = Node(RESAMPLER.2, 8, 0);
 
     compensationGain48to384                                 = Node(NORMSAT.0);
-    tdmMemInNorm                                            = Node(NORMSAT.0);
     transparencyOutputNormsat                               = Node(NORMSAT.0);
     outputNormsatFinal                                      = Node(NORMSAT.0);
     frontMicNorm                                            = Node(NORMSAT.0);
@@ -327,7 +324,6 @@ Nodes:
     frontBeamFilter                                         = Node(GFU.1, FRONT_BEAM_TUNNING_FILTER);
     rearBeamFilter                                          = Node(GFU.1, REAR_BEAM_TUNNING_FILTER);
     broadsideFilter                                         = Node(GFU.1, BROADSIDE_TUNNING_FILTER);
-    antiImage48To384kHzTDM                                  = Node(GFU.2, ANTI_ALIASING_LOWPASS);
     sfuFcHaFilter                                           = Node(GFU.1, SFU_FC_HA_FILTER);
     sfuFcHbFilter                                           = Node(GFU.1, SFU_FC_HB_FILTER);
     fcSfuHaFilter                                           = Node(GFU.1, SFU_FC_HA_FILTER);
@@ -348,7 +344,7 @@ Nodes:
     feedforwardMixer                                        = Node(MIXER.0, 2); // 384
     ffFbMixer                                               = Node(MIXER.0, 2);
     feedbackFilterMixer                                     = Node(MIXER.0, 2);
-    outputMixer                                             = Node(MIXER.0, 4); // 384 // This is a temporary addition of outputMixer input...
+    outputMixer                                             = Node(MIXER.0, 3); // 384 // This is a temporary addition of outputMixer input...
     fbSecMixer                                              = Node(MIXER.0, 2);
     broadsideMixer                                          = Node(MIXER.1, 2); // 48
     dmaFrontMixer                                           = Node(MIXER.1, 2);
@@ -372,12 +368,10 @@ Configures:
 
     // .0 -> Raw Transparency (will need another normsat before the trans spliter potentially...)
     outputMixer.0.InScaling                                    = -2;  // 0 by default
-    // .1 -> tdmMemInNorm (Radio, BT. Turn off when testing other things)
-    outputMixer.1.InScaling                                    = 0;  // -3 by default
+    // .1 ->  (Radio, BT. Turn off when testing other things)
+    outputMixer.1.InScaling                                    = -4;  // -3 by default
     // .2 -> ffFbMixer (ANC)
-    outputMixer.2.InScaling                                    = -4;
-    // .3 -> Sync Placeholder (ALWAYS -31)
-    outputMixer.3.InScaling                                    = -31;      
+    outputMixer.2.InScaling                                    = -31;
     
     // .0 -> Band 1-7
     intermediaryTransparencyMixer.0.InScaling               = 1;
@@ -477,8 +471,6 @@ Configures:
     feedbackFilterMixer.0.Blocking                          = 1;
     feedbackFilterMixer.1.Blocking                          = 0;
 
-    antiImage48To384kHzTDM.ExtendedPrecision                           = 1;
-
     antiImage48to384.ExtendedPrecision                      = 1;
     antiImage48to384.Saturate                               = 1;
 
@@ -494,14 +486,9 @@ Configures:
     feedbackMicNorm.EnableSat                                     = 1;
     feedbackMicNorm.Precision                                     = 31;
 
-    tdmMemInNorm.EnableSat                                  = 1;
-    tdmMemInNorm.Precision                                  = 31;
-    tdmMemInNorm.Scaling                                    = -5;
-
     outputMixer.0.Blocking                                     = 0;
     outputMixer.1.Blocking                                     = 0;
-    outputMixer.2.Blocking                                     = 0;
-    outputMixer.3.Blocking                                     = 1;
+    outputMixer.2.Blocking                                     = 1;
 
     resampler48To384kHz.Clock                               = CLK_PDM0;
 
@@ -509,7 +496,6 @@ Configures:
     micFrontPipe.Clock                                      = CLK_PDM0;
     micRearPipe.Clock                                       = CLK_PDM0;
 
-    tdmMemIn.Clock                                          = CLK_AUD0;
     resampler12To48kHz.Clock                                = CLK_AUD0;
 
     resampler48To12kHz.Clock                                = CLK_AUD1;
@@ -571,12 +557,7 @@ Connects:
     Connect(secondaryFilter, fbSecMixer.1);
     Connect(feedforwardSplitter.1, ffFbMixer.1);
     Connect(ffFbMixer, ancLowPassFilter);
-    Connect(ancLowPassFilter, outputMixer.2);
-
-    Connect(tdmMemIn, resampler48To384kHzTDM);
-    Connect(resampler48To384kHzTDM, antiImage48To384kHzTDM);
-    Connect(antiImage48To384kHzTDM, tdmMemInNorm);
-    Connect(tdmMemInNorm, outputMixer.1);
+    Connect(ancLowPassFilter, outputMixer.1);
 
     Connect(beamMixer, sfuFcFilterSpliter);
     Connect(sfuFcFilterSpliter.0, sfuFcHaFilter);
@@ -613,7 +594,7 @@ Connects:
     Connect(antiHowlFilter, feedbackFilterMixer.1);
     Connect(transparencySplitter.1, outputMixer.0);
 
-    Connect(micFrontSplitter.2, outputMixer.3);
+    Connect(micFrontSplitter.2, outputMixer.2);
     
     Connect(outputMixer, outputNormsatFinal);
     Connect(outputNormsatFinal, volumeControl);
