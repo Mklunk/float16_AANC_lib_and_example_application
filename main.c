@@ -1203,54 +1203,95 @@ static void startAudioStreams(void)
     pi_time_wait_us(30000);
 }
 
-void mainCode(void *arg)
+pi_err_t initAudioSettings()
 {
-    (void) arg;
+    pi_err_t err = PI_OK;               // Initializing error enum to PI_OK
 
-    pi_evt_sig_init(&main_exit_wait);
+    // Configuring and opening SFU Graph
+    if(PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
 
-    // logCupBanner();
+    // Setting audio clocks for synchronous SFU operation
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
+    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
 
-    initPeripherals();
-    // bool bootupComplete = false;
-    // bool enableAdaptation = false;
-    // uint32_t currentSample = 0;
-    // uint8_t currentBuffer = 0;
+    // Setting up PDM Streams
+    if (PI_OK != setup_PDM_stream(SAI0))                                { err =  PI_FAIL; LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
+    if (PI_OK != setup_PDM_stream(SAI1))                                { err =  PI_FAIL; LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
 
-    // struct pi_device clusterDevice;
-    // openClusterOrExit(&clusterDevice);
+    // Initializing all mem buffers
+    if (PI_OK != init_buffers())                                        { err =  PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
 
-    // configurePerformanceSettings();
+    // Initializing limiter
+    initLimiter();
+    // Initialize limiter buffers, mixers, and associated biquad filters
+    initMultiRateMultiBandLimiter();
 
-    // struct pi_cluster_task clusterTask;
-    // prepareClusterTask(&clusterDevice, &clusterTask);
-
-    openSfuDeviceAndGraphs();
-    configureAudioInterfaces();
-    startAudioStreams();
-
-    enqueue_mem_out_transfers();
-    enqueue_mem_in_transfers();
-    if (getCurGraphNum() == TRANSPARENCY_GRAPH)
-    {
-        enqueue_limiter_mem_out_transfers(limiterMemOutPort[0], getGraphCtx(TRANSPARENCY_GRAPH), limiterMemOutSfuFcBuffers[0]);
-        enqueue_limiter_mem_in_transfers(limiterMemInPort[0], getGraphCtx(TRANSPARENCY_GRAPH), limiterMemInFcSfuBuffers[0]);
-    }
-    
-    pi_sfu_graph_load(getGraph(TDM_GRAPH));
-    pi_sfu_graph_load(getGraph(CUR_GRAPH));
-
-    printf("Startup complete.\n");
-
-    // pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-
-    // elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
-
+    // Loading Graph file into the SFU
     #ifdef IS_LEFT_CUP
-        watchdogCheckin(30E6);
+    setCurGraph(TRANSPARENCY_GRAPH);
+    #else
+        if(leftAckRx-1 == ANC_GRAPH)
+        {
+            setCurGraph(ANC_GRAPH);
+        }
+        else
+        {
+            setCurGraph(TRANSPARENCY_GRAPH);
+        }
     #endif
 
-    // Signal that system setup is complete (for UART threads)
+    #ifdef DENOISER
+    setup_buffers_denoiser();
+    #endif
+
+    #if defined(WAKEWORD) && !defined(IS_LEFT_CUP)
+    setup_buffers_wakeword();
+    flag = 0;
+    setIsBoomMicRoutedThroughTDM(1);
+    #endif
+
+    pi_evt_sig_init(&proc_task_pdmin);
+
+    #if defined(IS_LEFT_CUP) && defined(COMPILE_WITH_TONES)
+        pi_time_wait_us(2E6);
+        pi_sfu_mem_port_t *stream_memin_port = pi_sfu_mem_port_get(getGraph(TDM_GRAPH), SFU_Name(AdcLeft, toneMemIn));
+        voicePrompts(getGraph(TDM_GRAPH), stream_memin_port);
+    #endif
+
+    prepSFUForGraphSwitch(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+    SFUStartNewGraph(getGraph(CUR_GRAPH), getGraph(TDM_GRAPH));
+
+    LOG_PRINT("SFU Graph Loaded and I2S Started.\n");
+
+    return err;
+}
+
+void mainCode(void *arg)
+{
+    LOG_PRINT("Entering mainCode.\n");
+    pi_evt_sig_init(&main_exit_wait);
+
+    // The right board will send a boot up message to the left board, and wait until it gets an ack back from the left board
+    #if !defined(IS_LEFT_CUP) && !defined(IS_RIGHT_W_FAST_REF)
+    initializeFlasherCallbacks();
+    waitForLeftAck();
+    LOG_PRINT("Communication with left board established\n");
+    #endif
+    pi_err_t err = PI_OK;               // Initializing error enum to PI_OK
+
+    initPeripherals();
+    initAudioSettings();
+
+    // #ifdef IS_LEFT_CUP
+    //     triggerVoicePrompt(PowerOn_tone);
+    //     triggerVoicePrompt(AncMode_tone);
+    //     playBootBatteryTone();
+
+    //     // triggerVoicePrompt(); // todo add power level tone
+
+    //     watchdogCheckin(30E6);
+    // #endif
+
     pi_evt_push(&systemSetupComplete);
 
     #ifdef IS_LEFT_CUP

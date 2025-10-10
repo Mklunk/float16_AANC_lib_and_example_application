@@ -175,11 +175,10 @@ pi_err_t open_sfu()
     #ifdef IS_LEFT_CUP
         tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
     #else
-
         tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
     #endif
         graph0.graph = pi_sfu_graph_open_in_group(&SFU_RTD(AncG), 0, &common_rg_id);           graph0.graphNum = 0;
-    
+
     // Select Graph 2:
     graph1.graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);   graph1.graphNum = 1;
 
@@ -382,7 +381,7 @@ pi_err_t init_buffers()
     }
 
     retrieve_mem_ports();
-    configureDenoiseMemInOut();
+    // configureDenoiseMemInOut();
 
     return err;
 }
