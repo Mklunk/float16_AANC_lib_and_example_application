@@ -1295,7 +1295,7 @@ void mainCode(void *arg)
             }
         }
 
-        if (!bootupComplete && outerMicOut.bufferCnt == 48000)
+        if (!bootupComplete && outerMicOut.bufferCnt >= 48000)
         {
             bootupComplete = true;
             enableAdaptation = true;
