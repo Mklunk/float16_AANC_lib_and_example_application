@@ -355,6 +355,10 @@ pi_err_t init_aanc_buffers(void)
         pi_sfu_buffer_init(&aancInnerMicOut.buffers[i], buf_data, 1, sizeof(int32_t));
     }
 
+    // Initialize frame ready signalers before IRQ callbacks push events
+    pi_evt_sig_init(&aancOuterMicOut.frameReadyEvent);
+    pi_evt_sig_init(&aancInnerMicOut.frameReadyEvent);
+
     // AANC outerMicOut set callback
     pi_evt_callback_irq_init(&aancOuterMicOut.sfuOutEvent, aanc_sfu_mem_out_interrupt_handler, &aancOuterMicOut);
     for (uint32_t i = 0; i < 2; i++)
@@ -1088,6 +1092,7 @@ pi_err_t SFUStartNewGraph(pi_sfu_graph_t* modeGraph, pi_sfu_graph_t* tdmGraph)
     pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000);
     enqueue_mem_out_transfers();
     enqueue_mem_in_transfers();
+    enqueue_aanc_mem_out_transfers();
     
     pi_sfu_graph_load(tdmGraph);
     #ifdef IS_LEFT_CUP
