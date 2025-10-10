@@ -1227,18 +1227,18 @@ pi_err_t initAudioSettings()
     initMultiRateMultiBandLimiter();
 
     // Loading Graph file into the SFU
-    #ifdef IS_LEFT_CUP
+    // #ifdef IS_LEFT_CUP
     setCurGraph(TRANSPARENCY_GRAPH);
-    #else
-        if(leftAckRx-1 == ANC_GRAPH)
-        {
-            setCurGraph(ANC_GRAPH);
-        }
-        else
-        {
-            setCurGraph(TRANSPARENCY_GRAPH);
-        }
-    #endif
+    // #else
+    //     if(leftAckRx-1 == ANC_GRAPH)
+    //     {
+    //         setCurGraph(ANC_GRAPH);
+    //     }
+    //     else
+    //     {
+    //         setCurGraph(TRANSPARENCY_GRAPH);
+    //     }
+    // #endif
 
     #ifdef DENOISER
     setup_buffers_denoiser();
