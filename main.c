@@ -1220,6 +1220,7 @@ pi_err_t initAudioSettings()
 
     // Initializing all mem buffers
     if (PI_OK != init_buffers())                                        { err =  PI_FAIL; LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
+    if (PI_OK != init_aanc_buffers())                                   { LOG_PRINT("ERROR: IO Buffers NOT Allocated\n"); }
 
     // Initializing limiter
     initLimiter();
