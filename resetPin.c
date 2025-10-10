@@ -22,7 +22,7 @@ void resetPin(resetPull action)
             pinWrite = 0;
             break;
         default:
-            printf("Unexpected action, defaulting to init.\n");
+            LOG_PRINT("Unexpected action, defaulting to init.\n");
             break;
     }
 

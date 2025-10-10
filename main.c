@@ -380,7 +380,7 @@ static pi_err_t setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
     memOut->port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), id);
 
     if (memOut->port == NULL) {
-        printf("Failed to get mem io references\n");
+        LOG_PRINT("Failed to get mem io references\n");
         return PI_FAIL;
     }
 
@@ -1093,7 +1093,7 @@ static void openClusterOrExit(struct pi_device *clusterDevice)
     pi_open_from_conf(clusterDevice, &clusterConf);
     if (pi_cluster_open(clusterDevice))
     {
-        printf("Cluster open failed !\n\r");
+        LOG_PRINT("Cluster open failed !\n\r");
         pmsis_exit(PI_FAIL);
     }
 }
@@ -1107,7 +1107,7 @@ static void configurePerformanceSettings(void)
     pi_pmu_voltage_set(PI_PMU_VOLTAGE_DOMAIN_CHIP, 800);
 
     pi_time_wait_us(30000);
-    printf("Hello again!\n");
+    LOG_PRINT("Hello again!\n");
 }
 
 static void prepareClusterTask(struct pi_device *clusterDevice, struct pi_cluster_task *clusterTask)

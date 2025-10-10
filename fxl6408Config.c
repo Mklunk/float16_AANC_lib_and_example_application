@@ -35,7 +35,7 @@ pi_err_t initFxl6408()
 {
     /* Open device using API like device tree does */
     if (fxl->api->open(fxl) != PI_OK) {
-        printf("ERROR: Failed to open FXL6408 device\n");
+        LOG_PRINT("ERROR: Failed to open FXL6408 device\n");
         return PI_FAIL;
     }
 
@@ -157,7 +157,7 @@ static void poll_fxl6408_gpio_signals()
     if (current_gpio5_state != last_gpio5_state)
     {
         
-        printf("*** GPIO 5 CHANGE #%d: %s -> %s ***\n", 
+        LOG_PRINT("*** GPIO 5 CHANGE #%d: %s -> %s ***\n",
                gpio5_change_count,
                last_gpio5_state ? "HIGH" : "LOW",
                current_gpio5_state ? "HIGH" : "LOW");
@@ -169,7 +169,7 @@ static void poll_fxl6408_gpio_signals()
     if (current_gpio6_state != last_gpio6_state)
     {
         
-        printf("*** GPIO 6 CHANGE #%d: %s -> %s ***\n", 
+        LOG_PRINT("*** GPIO 6 CHANGE #%d: %s -> %s ***\n",
                gpio6_change_count,
                last_gpio6_state ? "HIGH" : "LOW",
                current_gpio6_state ? "HIGH" : "LOW");
@@ -180,7 +180,7 @@ static void poll_fxl6408_gpio_signals()
     /* Check for GPIO 7 (/INT signal) changes */
     if (current_gpio7_state != last_gpio7_state)
     {
-        printf("*** GPIO 7 CHANGE #%d: %s -> %s ***\n", 
+        LOG_PRINT("*** GPIO 7 CHANGE #%d: %s -> %s ***\n",
                gpio7_change_count,
                last_gpio7_state ? "HIGH" : "LOW",
                current_gpio7_state ? "HIGH" : "LOW");

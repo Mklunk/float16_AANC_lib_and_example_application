@@ -118,7 +118,7 @@ int tone_stream_add(pi_evt_t *end_cb, pi_evt_t *trigger_cb,
     {
         void *buf_data = pi_l2_malloc(TONE_STREAM_SAMPLE_CNT * TONE_STREAM_SAMPLE_SIZE);
         if(buf_data == NULL){
-            printf("[%s] failed to alloc buffer\n",__func__);
+            LOG_PRINT("[%s] failed to alloc buffer\n",__func__);
             return -1;
         }
         pi_sfu_buffer_init(&tones[toneNumber].in_buf[i], buf_data,

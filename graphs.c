@@ -407,7 +407,7 @@ pi_err_t init_buffers()
     {
         void *buf_data = pi_l2_malloc(SAMPLE_COUNT * BUFF_SAMPLE_SIZE);
         if(buf_data == NULL){
-            printf("ERROR: Allocating buffer FG Test Mic MEM_OUT");
+            LOG_PRINT("ERROR: Allocating buffer FG Test Mic MEM_OUT");
             err =  PI_FAIL;
         }
         pi_sfu_buffer_init(&testerMic_out_buffers[bufidx], buf_data, SAMPLE_COUNT, BUFF_SAMPLE_SIZE);
@@ -449,7 +449,7 @@ pi_err_t init_buffers()
     {
         void *buf_data = pi_l2_malloc(SAMPLE_COUNT * BUFF_SAMPLE_SIZE);
         if(buf_data == NULL){
-            printf("ERROR: Allocating buffer FG Test Mic MEM_IN");
+            LOG_PRINT("ERROR: Allocating buffer FG Test Mic MEM_IN");
             err =  PI_FAIL;
         }
         pi_sfu_buffer_init(&testerMic_in_buffers[bufidx], buf_data, SAMPLE_COUNT, BUFF_SAMPLE_SIZE);
@@ -841,7 +841,7 @@ pi_err_t adcLGraphBind(pi_sfu_graph_t* bindingGraph, pi_device_t *i2sDevice2, in
     }
     else if (tdmGraphCase == RouteExternalAudio || tdmGraphCase == Pinna)
     {
-        printf("route external\n");
+        LOG_PRINT("route external\n");
         pi_sfu_volume_set(BOOM_MIC_VOL_ID, 0, -20);
         pi_sfu_volume_set(AUDIO_CABLE_VOL_ID, 1000000, -20);
         pi_sfu_volume_set(TDM_BOOM_VOL_ID, 0, -20);
@@ -851,7 +851,7 @@ pi_err_t adcLGraphBind(pi_sfu_graph_t* bindingGraph, pi_device_t *i2sDevice2, in
     }
     else if (tdmGraphCase == MuteExternalAudio)
     {
-        printf("route internal\n");
+        LOG_PRINT("route internal\n");
         pi_sfu_volume_set(BOOM_MIC_VOL_ID, 0, -20);
         pi_sfu_volume_set(AUDIO_CABLE_VOL_ID, 0, -20);
         pi_sfu_volume_set(TDM_BOOM_VOL_ID, 0, -20);
