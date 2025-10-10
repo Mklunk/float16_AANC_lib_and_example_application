@@ -43,6 +43,10 @@ pi_evt_t anc_out_task;
 pi_sfu_mem_port_t * anc_memout_port;
 int anc_out_buffer_idx = 0;
 
+// AANC MEM_OUT Variables
+AancSfuMemOut aancOuterMicOut;
+AancSfuMemOut aancInnerMicOut;
+
 pi_sfu_mem_port_t *denoise_memout_port; // Memory port context
 pi_sfu_mem_port_t *denoise_memin_port;
 
@@ -175,10 +179,11 @@ pi_err_t open_sfu()
     #ifdef IS_LEFT_CUP
         tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
     #else
+
         tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
     #endif
         graph0.graph = pi_sfu_graph_open_in_group(&SFU_RTD(AncG), 0, &common_rg_id);           graph0.graphNum = 0;
-
+    
     // Select Graph 2:
     graph1.graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);   graph1.graphNum = 1;
 
@@ -292,6 +297,89 @@ void init_anc_buffers()
     }
 }
 
+static void aanc_sfu_mem_out_interrupt_handler(void *arg) {
+    AancSfuMemOut *memOut = (AancSfuMemOut *)arg;
+
+    // Enqueue next buffer
+    pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
+
+    // Update counters
+    memOut->bufferCnt++;
+    memOut->bufferIdx ^= 1;
+
+    pi_evt_push_from_irq(&memOut->frameReadyEvent);
+}
+
+static pi_err_t retrieve_aanc_mem_ports(void)
+{
+    // Get port references for aancOuterMicOut
+    aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), AncG_outerMicMemOut1);
+    if (aancOuterMicOut.port == NULL) {
+        LOG_PRINT("Failed to get mem port references for aancOuterMicOut\n");
+        return PI_FAIL;
+    }
+
+    // Get port references for aancInnerMicOut
+    aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), AncG_innerMicMemOut1);
+    if (aancInnerMicOut.port == NULL) {
+        LOG_PRINT("Failed to get mem port references for aancInnerMicOut\n");
+        return PI_FAIL;
+    }
+
+    return PI_OK;
+}
+
+pi_err_t init_aanc_buffers(void)
+{
+    pi_err_t err = PI_OK;               // Initializing error enum to PI_OK
+
+    // AANC outerMicOut buf init
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        void *buf_data = pi_l2_malloc(1 * sizeof(int32_t));
+        if(buf_data == NULL){
+            LOG_PRINT("ERROR: Allocating buffer AANC outerMicOut\n");
+            err =  PI_FAIL;
+        }
+        pi_sfu_buffer_init(&aancOuterMicOut.buffers[i], buf_data, 1, sizeof(int32_t));
+    }
+
+    // AANC innerMicOut buf init
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        void *buf_data = pi_l2_malloc(1 * sizeof(int32_t));
+        if(buf_data == NULL){
+            LOG_PRINT("ERROR: Allocating buffer AANC innerMicOut\n");
+            err =  PI_FAIL;
+        }
+        pi_sfu_buffer_init(&aancInnerMicOut.buffers[i], buf_data, 1, sizeof(int32_t));
+    }
+
+    // AANC outerMicOut set callback
+    pi_evt_callback_irq_init(&aancOuterMicOut.sfuOutEvent, aanc_sfu_mem_out_interrupt_handler, &aancOuterMicOut);
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        aancOuterMicOut.buffers[i].task = &aancOuterMicOut.sfuOutEvent;
+    }
+
+    // AANC innerMicOut set callback
+    pi_evt_callback_irq_init(&aancInnerMicOut.sfuOutEvent, aanc_sfu_mem_out_interrupt_handler, &aancInnerMicOut);
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        aancInnerMicOut.buffers[i].task = &aancInnerMicOut.sfuOutEvent;
+    }
+
+    // Initialize buffer index and count
+    aancOuterMicOut.bufferIdx = 0;
+    aancOuterMicOut.bufferCnt = 0;
+    aancInnerMicOut.bufferIdx = 0;
+    aancInnerMicOut.bufferCnt = 0;
+
+    retrieve_aanc_mem_ports();
+
+    return err;
+}
+
 pi_err_t init_buffers()
 {
     pi_err_t err = PI_OK;               // Initializing error enum to PI_OK
@@ -381,7 +469,7 @@ pi_err_t init_buffers()
     }
 
     retrieve_mem_ports();
-    // configureDenoiseMemInOut();
+    configureDenoiseMemInOut();
 
     return err;
 }
@@ -408,6 +496,18 @@ void enqueue_mem_out_transfers(){
         {
             pi_sfu_enqueue(tdm_graph, tdm_memout_port[port], &tdm_out_buffers[port][i]);
         }
+    }
+}
+
+void enqueue_aanc_mem_out_transfers(){
+    /* Enqueue first uDMA transfers for AANC MEM_OUT -> L2 */
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        pi_sfu_enqueue(getGraph(ANC_GRAPH), aancOuterMicOut.port, &aancOuterMicOut.buffers[i]);
+    }
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        pi_sfu_enqueue(getGraph(ANC_GRAPH), aancInnerMicOut.port, &aancInnerMicOut.buffers[i]);
     }
 }
 

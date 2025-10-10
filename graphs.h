@@ -22,6 +22,19 @@
 // ANC MEM_IN/OUT values
 #define ANC_BUFFER_SIZE 1
 
+// AANC MEM_OUT structure
+typedef struct {
+    pi_evt_t sfuOutEvent;
+    pi_sfu_mem_port_t *port;
+    pi_sfu_buffer_t buffers[2];
+    volatile int bufferIdx;
+    volatile int bufferCnt;
+    pi_evt_t frameReadyEvent;
+} AancSfuMemOut;
+
+extern AancSfuMemOut aancOuterMicOut;
+extern AancSfuMemOut aancInnerMicOut;
+
 typedef enum {
     NormalTdmOperation,
     RouteExternalAudio,
@@ -46,10 +59,12 @@ void setIsBoomMicRoutedThroughTDM(uint8_t isRouted);
 uint8_t getIsBoomMicRoutedThroughTDM();
 
 pi_err_t init_buffers();
+pi_err_t init_aanc_buffers();
 static void handle_mem_out_end(void * arg);
 static void handle_mem_in_end(void *arg);
 void retrieve_mem_ports();
 void enqueue_mem_out_transfers();
+void enqueue_aanc_mem_out_transfers();
 void enqueue_mem_in_transfers();
 void enqueue_leftTesterMic_out_transfers();
 void enqueue_leftTesterMic_in_transfers();
