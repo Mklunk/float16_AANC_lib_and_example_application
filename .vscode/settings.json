@@ -1,6 +1,7 @@
 {
     "files.associations": {
         "fal_logging.h": "c",
-        "*.src": "c"
+        "*.src": "c",
+        "protectedtransparencyg_l2_descr.h": "c"
     }
 }

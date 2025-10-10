@@ -3,7 +3,7 @@
 
 #include "sfu_pmsis_runtime.h"
 // TODO: Re-enable this once the protectedTransparencyG graph is generated
-// #include "protectedTransparencyG_L2_Descr.h"
+#include "protectedTransparencyG_L2_Descr.h"
 #include <stddef.h>
 
 // Forward Declarations
