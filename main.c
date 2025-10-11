@@ -1314,58 +1314,58 @@ void mainCode(void *arg)
 
         while (1) {
                     // pi_time_wait_us(100000);
-                                                            // pi_evt_wait(&outerMicOut.frameReadyEvent);
-                                                            // pi_evt_wait(&innerMicOut.frameReadyEvent);
-                                                            // //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-                                                            // pi_evt_sig_init(&outerMicOut.frameReadyEvent);
-                                                            // pi_evt_sig_init(&innerMicOut.frameReadyEvent);
+                                                            pi_evt_wait(&outerMicOut.frameReadyEvent);
+                                                            pi_evt_wait(&innerMicOut.frameReadyEvent);
+                                                            //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+                                                            pi_evt_sig_init(&outerMicOut.frameReadyEvent);
+                                                            pi_evt_sig_init(&innerMicOut.frameReadyEvent);
 
-                                                            // float feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
-                                                            // float feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+                                                            float feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+                                                            float feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
 
-                                                            // outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
-                                                            // innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
+                                                            outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
+                                                            innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
 
-                                                            // currentSample++;
+                                                            currentSample++;
 
-                                                            // if (currentSample == FRAME_ADVANCE) {
-                                                            //     currentSample = 0;
+                                                            if (currentSample == FRAME_ADVANCE) {
+                                                                currentSample = 0;
 
-                                                            //     elevearAancClusterTaskCleanup();
-                                                            //     elevearAancPrepareClusterTask(outerMicPingPongBuffer[currentBuffer], innerMicPingPongBuffer[currentBuffer], enableAdaptation);
+                                                                elevearAancClusterTaskCleanup();
+                                                                elevearAancPrepareClusterTask(outerMicPingPongBuffer[currentBuffer], innerMicPingPongBuffer[currentBuffer], enableAdaptation);
 
-                                                            //     pi_evt_t dummyTask;
-                                                            //     pi_evt_sig_init(&dummyTask);
+                                                                pi_evt_t dummyTask;
+                                                                pi_evt_sig_init(&dummyTask);
 
-                                                            //     pi_cluster_send_task_to_cl_async(&clusterDevice, &clusterTask, &dummyTask);
+                                                                pi_cluster_send_task_to_cl_async(&clusterDevice, &clusterTask, &dummyTask);
 
-                                                            //     currentBuffer ^= 1U;
+                                                                currentBuffer ^= 1U;
 
-                                                            //     if (++frameCounter == 375)
-                                                            //     {
-                                                            //         printf("Frame Advance has taken place\n\n");
-                                                            //         frameCounter = 0;
-                                                            //         #ifdef IS_LEFT_CUP
-                                                            //             watchdogCheckin(35E6);
-                                                            //         #endif
-                                                            //     }
-                                                            // }
+                                                                if (++frameCounter == 375)
+                                                                {
+                                                                    // printf("Frame Advance has taken place\n\n");
+                                                                    frameCounter = 0;
+                                                                    #ifdef IS_LEFT_CUP
+                                                                        watchdogCheckin(35E6);
+                                                                    #endif
+                                                                }
+                                                            }
 
-                                                            // if (!bootupComplete && outerMicOut.bufferCnt >= 48000)
-                                                            // {
-                                                            //     bootupComplete = true;
-                                                            //     enableAdaptation = true;
+                                                            if (!bootupComplete && outerMicOut.bufferCnt >= 48000)
+                                                            {
+                                                                bootupComplete = true;
+                                                                enableAdaptation = true;
 
-                                                            //     printf("boot complete\n");
-                                                            //     // pi_perf_start();
-                                                            // }
-                                                            // else if (bootupComplete && outerMicOut.bufferCnt == 48000 + 240000)
-                                                            // {
-                                                            //     // pi_perf_stop();
-                                                            //     // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
-                                                            //     // float cycles = (float)pi_perf_read(PI_PERF_CYCLES);
-                                                            //     // printf("After 10s run: %f active cycles / %f cycles, load: %.2f%%.\n", active_cycles, cycles, active_cycles / cycles * 100.0f);
-                                                            // }
+                                                                // printf("boot complete\n");
+                                                                // pi_perf_start();
+                                                            }
+                                                            else if (bootupComplete && outerMicOut.bufferCnt == 48000 + 240000)
+                                                            {
+                                                                // pi_perf_stop();
+                                                                // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
+                                                                // float cycles = (float)pi_perf_read(PI_PERF_CYCLES);
+                                                                // printf("After 10s run: %f active cycles / %f cycles, load: %.2f%%.\n", active_cycles, cycles, active_cycles / cycles * 100.0f);
+                                                            }
     }
 
     return;
