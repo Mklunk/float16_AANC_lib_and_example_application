@@ -1316,17 +1316,17 @@ void mainCode(void *arg)
     #endif
 
         while (1) {
-                    // pi_time_wait_us(100000);
-                                                            pi_evt_wait(&outerMicOut.frameReadyEvent);
-                                                            pi_evt_wait(&innerMicOut.frameReadyEvent);
-                                                            printf("at least one sample complete\n");
+					// pi_time_wait_us(100000);
+															pi_evt_wait(&aancOuterMicOut.frameReadyEvent);
+															pi_evt_wait(&aancInnerMicOut.frameReadyEvent);
+															printf("at least one sample complete\n");
 
-                                                            //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-                                                            pi_evt_sig_init(&outerMicOut.frameReadyEvent);
-                                                            pi_evt_sig_init(&innerMicOut.frameReadyEvent);
+															//pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+															pi_evt_sig_init(&aancOuterMicOut.frameReadyEvent);
+															pi_evt_sig_init(&aancInnerMicOut.frameReadyEvent);
 
-                                                            float feedforwardSample = (float)(((int32_t *)outerMicOut.buffers[outerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
-                                                            float feedbackSample = (float)(((int32_t *)innerMicOut.buffers[innerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+															float feedforwardSample = (float)(((int32_t *)aancOuterMicOut.buffers[aancOuterMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
+															float feedbackSample = (float)(((int32_t *)aancInnerMicOut.buffers[aancInnerMicOut.bufferIdx ^ 1].data)[0]) / 2147483648.0f;
 
                                                             outerMicPingPongBuffer[currentBuffer][currentSample] = feedforwardSample;
                                                             innerMicPingPongBuffer[currentBuffer][currentSample] = feedbackSample;
@@ -1356,7 +1356,7 @@ void mainCode(void *arg)
                                                                 }
                                                             }
 
-                                                            if (!bootupComplete && outerMicOut.bufferCnt >= 48000)
+															if (!bootupComplete && aancOuterMicOut.bufferCnt >= 48000)
                                                             {
                                                                 bootupComplete = true;
                                                                 enableAdaptation = true;
@@ -1364,7 +1364,7 @@ void mainCode(void *arg)
                                                                 // printf("boot complete\n");
                                                                 // pi_perf_start();
                                                             }
-                                                            else if (bootupComplete && outerMicOut.bufferCnt == 48000 + 240000)
+															else if (bootupComplete && aancOuterMicOut.bufferCnt == 48000 + 240000)
                                                             {
                                                                 // pi_perf_stop();
                                                                 // float active_cycles = (float)pi_perf_read(PI_PERF_ACTIVE_CYCLES);
