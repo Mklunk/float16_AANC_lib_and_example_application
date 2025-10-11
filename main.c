@@ -1229,7 +1229,7 @@ pi_err_t initAudioSettings()
 
     // Loading Graph file into the SFU
     // #ifdef IS_LEFT_CUP
-    setCurGraph(ANC_GRAPH);
+    setCurGraph(TRANSPARENCY_GRAPH);
     // #else
     //     if(leftAckRx-1 == ANC_GRAPH)
     //     {
