@@ -1313,7 +1313,7 @@ void mainCode(void *arg)
     #endif
 
         while (1) {
-                    pi_time_wait_us(100000);
+                    // pi_time_wait_us(100000);
                                                             // pi_evt_wait(&outerMicOut.frameReadyEvent);
                                                             // pi_evt_wait(&innerMicOut.frameReadyEvent);
                                                             // //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
