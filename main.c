@@ -1296,6 +1296,9 @@ void mainCode(void *arg)
     initPeripherals();
     initAudioSettings();
 
+    pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+    elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
+
     // #ifdef IS_LEFT_CUP
     //     triggerVoicePrompt(PowerOn_tone);
     //     triggerVoicePrompt(AncMode_tone);
