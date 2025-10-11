@@ -1209,7 +1209,10 @@ pi_err_t initAudioSettings()
 
     // Configuring and opening SFU Graph
     if(PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
-
+    // printf("PRE-elevearAancInit\n");
+    pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
+    elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
+    // printf("POST-elevearAancInit\n");
     // Setting audio clocks for synchronous SFU operation
     if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
     if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
@@ -1296,10 +1299,7 @@ void mainCode(void *arg)
     initPeripherals();
     initAudioSettings();
 
-    printf("PRE-elevearAancInit\n");
-    pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-    elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
-    printf("POST-elevearAancInit\n");
+
 
     // #ifdef IS_LEFT_CUP
     //     triggerVoicePrompt(PowerOn_tone);
@@ -1321,7 +1321,7 @@ void mainCode(void *arg)
 					// pi_time_wait_us(100000);
 															pi_evt_wait(&aancOuterMicOut.frameReadyEvent);
 															pi_evt_wait(&aancInnerMicOut.frameReadyEvent);
-															printf("at least one sample complete\n");
+															// printf("at least one sample complete\n");
 
 															//pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
 															pi_evt_sig_init(&aancOuterMicOut.frameReadyEvent);
