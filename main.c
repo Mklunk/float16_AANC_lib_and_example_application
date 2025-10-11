@@ -1229,7 +1229,7 @@ pi_err_t initAudioSettings()
 
     // Loading Graph file into the SFU
     // #ifdef IS_LEFT_CUP
-    setCurGraph(TRANSPARENCY_GRAPH);
+    setCurGraph(ANC_GRAPH);
     // #else
     //     if(leftAckRx-1 == ANC_GRAPH)
     //     {
@@ -1319,6 +1319,8 @@ void mainCode(void *arg)
                     // pi_time_wait_us(100000);
                                                             pi_evt_wait(&outerMicOut.frameReadyEvent);
                                                             pi_evt_wait(&innerMicOut.frameReadyEvent);
+                                                            printf("at least one sample complete\n");
+
                                                             //pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
                                                             pi_evt_sig_init(&outerMicOut.frameReadyEvent);
                                                             pi_evt_sig_init(&innerMicOut.frameReadyEvent);
