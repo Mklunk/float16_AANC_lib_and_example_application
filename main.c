@@ -363,7 +363,7 @@ static void sfu_mem_out_interrupt_handler(void *arg) {
     SfuMemOut *memOut = (SfuMemOut *)arg;
 
     // Enqueue next buffer
-    pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
+    pi_sfu_enqueue(getGraph(CUR_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
 
     // Update counters
     memOut->bufferCnt++;
@@ -1128,23 +1128,6 @@ static void openSfuDeviceAndGraphs(void)
     setPrevGraph(TRANSPARENCY_GRAPH);
 }
 
-static void configureAudioInterfaces(void)
-{
-    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
-    if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD1, 1, 12000))            { LOG_PRINT("ERROR: CLK_AUD(1) NOT Set Up\n"); }
-    if (PI_OK != setup_pdm_stream(SAI_FB))                              { LOG_PRINT("ERROR: PDM Stream(0) NOT Set Up\n"); }
-    if (PI_OK != setup_pdm_stream(SAI_FF_DAC))                          { LOG_PRINT("ERROR: PDM Stream(1) NOT Set Up\n"); }
-    if (PI_OK != init_buffers())                                        { LOG_PRINT("ERROR: MEM Buffers NOT Set Up\n"); }
-
-    // Initialize limiter and supporting processing stages
-    initLimiter();
-    initMultiRateMultiBandLimiter();
-
-    if (PI_OK != bind_pdm_stream(SAI_FB))                               { LOG_PRINT("ERROR: FB Mic Binding Failed\n"); }
-    if (PI_OK != bind_pdm_stream(SAI_FF_DAC))                           { LOG_PRINT("ERROR: FF/DAC Binding Failed\n"); }
-    if (PI_OK != setup_mem_outs())                                      { LOG_PRINT("ERROR: MEM Outs NOT Set Up\n"); }
-}
-
 static void startAudioStreams(void)
 {
     pi_i2s_ioctl(&sai_dev_pdm_ff_dac, PI_I2S_IOCTL_START, NULL);
@@ -1158,9 +1141,13 @@ pi_err_t initAudioSettings()
 
     // Configuring and opening SFU Graph
     if(PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
+
+    // Set current graph before AANC initialization so getGraph(CUR_GRAPH) works correctly
+    setCurGraph(ANC_GRAPH);
+
     // printf("PRE-elevearAancInit\n");
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-    elevearAancInit(getGraph(ANC_GRAPH), AncG_feedforwardFilter1);
+    elevearAancInit(getGraph(CUR_GRAPH), AncG_feedforwardFilter1);
     // printf("POST-elevearAancInit\n");
     // Setting audio clocks for synchronous SFU operation
     if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }
@@ -1181,7 +1168,7 @@ pi_err_t initAudioSettings()
 
     // Loading Graph file into the SFU
     // #ifdef IS_LEFT_CUP
-    setCurGraph(ANC_GRAPH);
+    // setCurGraph(ANC_GRAPH); // Moved earlier before elevearAancInit
     // #else
     //     if(leftAckRx-1 == ANC_GRAPH)
     //     {

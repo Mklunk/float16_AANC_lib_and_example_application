@@ -301,7 +301,7 @@ static void aanc_sfu_mem_out_interrupt_handler(void *arg) {
     AancSfuMemOut *memOut = (AancSfuMemOut *)arg;
 
     // Enqueue next buffer
-    pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
+    pi_sfu_enqueue(getGraph(CUR_GRAPH), memOut->port, &memOut->buffers[memOut->bufferIdx]);
 
     // Update counters
     memOut->bufferCnt++;
@@ -313,14 +313,14 @@ static void aanc_sfu_mem_out_interrupt_handler(void *arg) {
 static pi_err_t retrieve_aanc_mem_ports(void)
 {
     // Get port references for aancOuterMicOut
-    aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), AncG_outerMicMemOut1);
+    aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_outerMicMemOut1);
     if (aancOuterMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancOuterMicOut\n");
         return PI_FAIL;
     }
 
     // Get port references for aancInnerMicOut
-    aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), AncG_innerMicMemOut1);
+    aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_innerMicMemOut1);
     if (aancInnerMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancInnerMicOut\n");
         return PI_FAIL;
@@ -507,11 +507,11 @@ void enqueue_aanc_mem_out_transfers(){
     /* Enqueue first uDMA transfers for AANC MEM_OUT -> L2 */
     for (uint32_t i = 0; i < 2; i++)
     {
-        pi_sfu_enqueue(getGraph(ANC_GRAPH), aancOuterMicOut.port, &aancOuterMicOut.buffers[i]);
+        pi_sfu_enqueue(getGraph(CUR_GRAPH), aancOuterMicOut.port, &aancOuterMicOut.buffers[i]);
     }
     for (uint32_t i = 0; i < 2; i++)
     {
-        pi_sfu_enqueue(getGraph(ANC_GRAPH), aancInnerMicOut.port, &aancInnerMicOut.buffers[i]);
+        pi_sfu_enqueue(getGraph(CUR_GRAPH), aancInnerMicOut.port, &aancInnerMicOut.buffers[i]);
     }
 }
 
