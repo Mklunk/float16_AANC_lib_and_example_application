@@ -1081,7 +1081,7 @@ pi_err_t initAudioSettings()
     if(PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
 
     // Set current graph before AANC initialization so getGraph(CUR_GRAPH) works correctly
-    setCurGraph(ANC_GRAPH);
+    setCurGraph(TRANSPARENCY_GRAPH);
 
     // printf("PRE-elevearAancInit\n");
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
