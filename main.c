@@ -374,57 +374,6 @@ static void sfu_mem_out_interrupt_handler(void *arg) {
     pi_evt_push_from_irq(&memOut->frameReadyEvent);
 }
 
-
-static pi_err_t setup_mem_out_channel(SfuMemOut *memOut, int32_t id) {
-    // Get port refs
-    memOut->port = pi_sfu_mem_port_get(getGraph(ANC_GRAPH), id);
-
-    if (memOut->port == NULL) {
-        LOG_PRINT("Failed to get mem io references\n");
-        return PI_FAIL;
-    }
-
-    // Prepare buffer transfer callback
-    pi_evt_callback_irq_init(&memOut->sfuOutEvent, sfu_mem_out_interrupt_handler, memOut);
-
-    memOut->bufferIdx = 0;
-    memOut->bufferCnt = 0;
-
-    // Allocate IO buffers
-    for (int i = 0; i < 2; i++) {
-        void *data = pi_l2_malloc(1 * sizeof(int32_t));
-        if (data == NULL) return PI_FAIL;
-        pi_sfu_buffer_init(&memOut->buffers[i], data, 1, sizeof(int32_t));
-        memOut->buffers[i].task = &memOut->sfuOutEvent;
-    }
-
-    // Enqueue first two buffers
-    for (int i = 0; i < 2; i++) {
-        pi_sfu_enqueue(getGraph(ANC_GRAPH), memOut->port, &memOut->buffers[i]);
-    }
-
-    return PI_OK;
-}
-
-
-static pi_err_t setup_mem_outs(void) {
-    pi_err_t err = PI_OK;
-
-    pi_evt_sig_init(&outerMicOut.frameReadyEvent);
-    pi_evt_sig_init(&innerMicOut.frameReadyEvent);
-
-    if (PI_OK != setup_mem_out_channel(&outerMicOut, AncG_outerMicMemOut1))
-    {
-        err = PI_FAIL;
-    }
-    if (PI_OK != setup_mem_out_channel(&innerMicOut, AncG_innerMicMemOut1))
-    {
-        err = PI_FAIL;
-    }
-    return err;
-}
-
-
 // static int open_tdm() {
 //     int err = 0;
 //     int32_t rx_stream_ch[NUM_ACTIVE_RX_CHANS];
