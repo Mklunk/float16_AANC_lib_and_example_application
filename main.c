@@ -1066,68 +1066,6 @@ static void prepareClusterTask(struct pi_device *clusterDevice, struct pi_cluste
     pi_cluster_task_stacks(clusterTask, stacks, SLAVE_STACK_SIZE);
 }
 
-static void openSfuDeviceAndGraphs(void)
-{
-    pi_sfu_conf_t conf = { .sfu_frequency = 150000000 };
-    if (pi_sfu_open(&conf))
-    {
-        LOG_PRINT("ERROR: SFU device open failed\n");
-    }
-
-    int32_t common_rg_id = 0;
-
-    #ifdef IS_LEFT_CUP
-        pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcLeft), 0, NULL);
-    #else
-        pi_sfu_graph_t *local_tdm_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AdcRight), 0, NULL);
-    #endif
-    if (local_tdm_graph == NULL)
-    {
-        LOG_PRINT("ERROR: Failed to open TDM graph\n");
-    }
-    else
-    {
-        set_tdm_graph(local_tdm_graph);
-    }
-
-    pi_sfu_graph_t *anc_graph = pi_sfu_graph_open_in_group(&SFU_RTD(AncG), 0, &common_rg_id);
-    if (anc_graph == NULL)
-    {
-        LOG_PRINT("ERROR: SFU graph open failed\n");
-    }
-    else
-    {
-        set_graph_ctx(ANC_GRAPH, anc_graph);
-    }
-
-    pi_sfu_graph_t *trans_graph = pi_sfu_graph_open_in_group(&SFU_RTD(protectedTransparencyG), common_rg_id, NULL);
-    if (trans_graph == NULL)
-    {
-        LOG_PRINT("ERROR: Failed to open transparency graph\n");
-    }
-    else
-    {
-        set_graph_ctx(TRANSPARENCY_GRAPH, trans_graph);
-    }
-
-    #ifdef IS_LEFT_CUP
-        pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(LeftMicTestG), common_rg_id, NULL);
-    #else
-        pi_sfu_graph_t *mic_graph = pi_sfu_graph_open_in_group(&SFU_RTD(RightMicTestG), common_rg_id, NULL);
-    #endif
-    if (mic_graph == NULL)
-    {
-        LOG_PRINT("ERROR: Failed to open mic test graph\n");
-    }
-    else
-    {
-        set_graph_ctx(MIC_TEST_GRAPH, mic_graph);
-    }
-
-    setCurGraph(TRANSPARENCY_GRAPH);
-    setPrevGraph(TRANSPARENCY_GRAPH);
-}
-
 static void startAudioStreams(void)
 {
     pi_i2s_ioctl(&sai_dev_pdm_ff_dac, PI_I2S_IOCTL_START, NULL);
@@ -1147,7 +1085,11 @@ pi_err_t initAudioSettings()
 
     // printf("PRE-elevearAancInit\n");
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
-    elevearAancInit(getGraph(CUR_GRAPH), AncG_feedforwardFilter1);
+    if (getCurGraphNum() == ANC_GRAPH) {
+        elevearAancInit(getGraph(CUR_GRAPH), AncG_feedforwardFilter1);
+    } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
+        elevearAancInit(getGraph(CUR_GRAPH), protectedTransparencyG_feedforwardFilter);
+    }
     // printf("POST-elevearAancInit\n");
     // Setting audio clocks for synchronous SFU operation
     if (PI_OK != pi_sfu_audio_clock_set(CLK_AUD0, 1, 48000))            { err =  PI_FAIL; LOG_PRINT("ERROR: CLK_AUD(0) NOT Set Up\n"); }

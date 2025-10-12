@@ -317,14 +317,22 @@ static void aanc_sfu_mem_out_interrupt_handler(void *arg) {
 static pi_err_t retrieve_aanc_mem_ports(void)
 {
     // Get port references for aancOuterMicOut
-    aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_outerMicMemOut1);
+    if (getCurGraphNum() == ANC_GRAPH) {
+        aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_outerMicMemOut1);
+    } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
+        aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_outerMicMemOut);
+    }
     if (aancOuterMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancOuterMicOut\n");
         return PI_FAIL;
     }
 
     // Get port references for aancInnerMicOut
-    aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_innerMicMemOut1);
+    if (getCurGraphNum() == ANC_GRAPH) {
+        aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_innerMicMemOut1);
+    } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
+        aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_innerMicMemOut);
+    }
     if (aancInnerMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancInnerMicOut\n");
         return PI_FAIL;
