@@ -50,8 +50,6 @@ Nodes:
     radioVol =          Node(GFU.(0), VOLUME_FILTER);
     extRadioVol =       Node(GFU.(0), VOLUME_FILTER);
 
-    BoomResample48To16kHz = Node(RESAMPLER.0, -3, 0); // 48 KHz PCM -> 16 KHz PCM out
-
     BoomWake = Node(MEM_OUT.1);
     boomLim = Node(LIMITER, 3, Lim1);
 
@@ -122,8 +120,7 @@ Connects:
     Connect(boomLim, boomNormPostLim);
     Connect(boomNormPostLim, boomMicOutput);
 
-    Connect(boomMicSplit.1, BoomResample48To16kHz);
-    Connect(BoomResample48To16kHz, BoomWake);
+    Connect(boomMicSplit.1, BoomWake);
 
     Connect(bluetooth, bluetoothVol);
     Connect(radioSplit.1, radioVol);
