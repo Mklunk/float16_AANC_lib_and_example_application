@@ -61,20 +61,20 @@ Filters:
         FIR, {10, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {1}, 0}
     };
 
-     ANC_FEEDFORWARD_FILTER =
+    ANC_FEEDFORWARD_FILTER =
     {
         IIR_BQ_DF1,
         {
             8,
-            {-383775173, 767405985, -383630873, 1073527073, -536656185, 29, -31, -29, 0},
-            {-383874174, 767405985, -383532222, 1073228624, -536358697, 2, -31, -29, 0},
-            {-386611366, 767405985, -380847854, 1071908933, -535039585, -1, -31, -29, 0},
-            {-387550356, 767405985, -382029658, 1069928451, -533681836, 0, -31, -29, 0},
-            {-427157627, 767405985, -345185342, 1069265717, -532541367, -3, -31, -29, 0},
-            {394880701, 767405985, 372874222, -1538080478, -465156272, 0, -31, -30, 0},
-            {-390807946, 767405985, -382324212, 881381712, -436106591, 8, -31, -29, 0},
-            {-151812886, -620845739, 767405985, 507928588, -37488490, 8, -31, -31, 0},
-            -27
+            {-561151453, 1069240276, -517091919, 786946048, -299193091, 31, -31, -29, 0},
+            {426489156, -807762858, 388758038, 1426153984, -491193951, 2, -31, -30, 0},
+            {381287633, -746693161, 367564085, 1069490880, -532643619, 2, -31, -29, 0},
+            {535737012, -1069493768, 533774630, 1067912896, -531593868, 2, -31, -29, 0},
+            {537162259, -1068140876, 531074542, 1069430848, -532697013, 2, -31, -29, 0},
+            {588116348, -1069388507, 481493918, 1072666240, -535797694, 2, -31, -29, 0},
+            {505056374, -1009303439, 504249543, 1072667456, -535797731, 1, -31, -29, 0},
+            {301902986, -603503911, 301601144, 1072668096, -535797721, 3, -31, -29, 0},
+            -30
         }
     };
 
@@ -83,15 +83,15 @@ Filters:
         IIR_BQ_DF1,
         {
             8,
-            {-426733816, 846547415, -421021989, 1062074992, -526455033, 29, -31, -29, 0},
-            {-430720481, 846547415, -419469455, 984786061, -453682027, 2, -31, -29, 0},
-            {846547415, -512411290, 81121294, 1293701119, -221395739, 3, -31, -31, 0},
-            {-559254404, 846547415, -288635375, 1072605098, -535736170, -7, -31, -29, 0},
-            {1693094830, 52400338, 473185, -1175334275, -160817257, 0, -31, -31, 0},
-            {-573651370, 846547415, -350488175, 1383134946, -346194202, 1, -31, -30, 0},
-            {-423357494, 846547415, -423189954, 1073527069, -536656179, 2, -31, -29, 0},
-            {317272270, 529761972, -846547415, 1636157772, -396724889, 9, -31, -31, 0},
-            -24
+            {-339089323, -711928553, 1047301539, 1372545839, -377483696, 31, -31, -30, 0},
+            {297096967, -492037411, 195536320, 1071521720, -534654326, 0, -31, -29, 0},
+            {447332270, -475634240, 162519698, -59671410, -535310, 4, -31, -31, 0},
+            {279450982, -558723757, 279272835, 1072667354, -535796978, 3, -31, -29, 0},
+            {504204903, -613770443, 188364150, 1424042878, -474733600, 2, -31, -30, 0},
+            {723348235, -587979501, 119559299, 1335355558, -207588816, 2, -31, -31, 0},
+            {396650190, -786315740, 390817799, 1059583098, -523973564, 2, -31, -29, 0},
+            {306559332, -602961088, 298960199, 1017411423, -483168181, 2, -31, -29, 0},
+            -27
         }
     };
     
@@ -222,17 +222,19 @@ Filters:
 	// }
     };
 
-    ANC_SECONDARY_FILTER =
+    SECPATH_COMPENSATION_FILTER =
     {
         IIR_BQ_DF1,
         {
-            6,
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            {0, 0, 0, 0, 0, 0, 0, 0, 0},
+            8,
+            {119401255, -669642772, 938895994, 1233903254, -354488669, 30, -31, -30, 0},
+            {1942527, -5713409, 1623399, 2145336164, 0, 0, -31, -31, 0},
+            {537722502, -1068660799, 531246507, 1045059739, -510642440, 3, -31, -29, 0},
+            {534657363, -1068660799, 534004298, 1072668082, -535797707, 3, -31, -29, 0},
+            {534402604, -1068660799, 534258204, 1072668082, -535797707, 3, -31, -29, 0},
+            {226784717, -534330399, 324601904, 1011447449, -506595669, 4, -31, -29, 0},
+            {384378410, -754547872, 377063157, 1041845897, -511726305, 3, -31, -29, 0},
+            {469706649, -936042736, 466356707, 1071444678, -534597232, 2, -31, -29, 0},
             -31
         }
     };
@@ -281,8 +283,12 @@ Nodes:
     micFeedback                                             = Node(PDM_IN.2, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     pdmOut                                                  = Node(PDM_OUT.0, 1, PDM_INTERPOLATION_FILTER);
 
+    tdmMemIn                                                = Node(MEM_IN);
     fcSfuMemoryIn                                           = Node(MEM_IN);
     sfuFcMemoryOut                                          = Node(MEM_OUT);
+    outerMicMemOut                                          = Node(MEM_OUT);
+    innerMicMemOut                                          = Node(MEM_OUT);
+    feedbackMemOut                                          = Node(MEM_OUT);
 
     sfuFcLimiter                                            = Node(LIMITER.0, 0, LIMITER_PARAMETERS);
 
@@ -295,8 +301,13 @@ Nodes:
     resampler12To48kHz                                      = Node(RESAMPLER.0, 4, 0);
     resampler48To12kHz                                      = Node(RESAMPLER.1, -4, 0);
     resampler48To384kHz                                     = Node(RESAMPLER.2, 8, 0);
+    resampler48To384kHzTDM                                  = Node(RESAMPLER.2, 8, 0);
+    outerMicFdec                                            = Node(RESAMPLER.3, -16, 0);  // 384 -> 24 kHz
+    innerMicFdec                                            = Node(RESAMPLER.3, -16, 0);  // 384 -> 24 kHz
+    feedbackFdec                                            = Node(RESAMPLER.3, -16, 0);  // 384 -> 24 kHz
 
     compensationGain48to384                                 = Node(NORMSAT.0);
+    tdmMemInNorm                                            = Node(NORMSAT.0);
     transparencyOutputNormsat                               = Node(NORMSAT.0);
     outputNormsatFinal                                      = Node(NORMSAT.0);
     frontMicNorm                                            = Node(NORMSAT.0);
@@ -306,24 +317,21 @@ Nodes:
     sfuFcPreLimiterNormsat                                  = Node(NORMSAT.1);
     sfuFcPostLimiterNormsat                                 = Node(NORMSAT.1);
 
-    volumeControl                                           = Node(GFU.0, DUMMY_FILTER);
     AntiAliasing384to48FrontMicFilter                       = Node(GFU.0, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
     AntiAliasing384to48RearMicFilter                        = Node(GFU.0, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
-    outerFrontMicHpf                                        = Node(GFU.0, DMIC_HIGH_PASS);
     feedforwardFilter                                       = Node(GFU.0,  ANC_FEEDFORWARD_FILTER); // 384
-    outerRearMicHpf                                         = Node(GFU.0, DMIC_HIGH_PASS);
-    innerMicHpf                                             = Node(GFU.0, DMIC_HIGH_PASS);
     feedbackFilter                                          = Node(GFU.0, ANC_FEEDBACK_FILTER);
     antiImage48to384                                        = Node(GFU.0, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
-    secondaryFilter                                         = Node(GFU.0, ANC_SECONDARY_FILTER);
-    ancLowPassFilter                                        = Node(GFU.0, ANC_LOW_PASS);
+    secondaryFilter                                         = Node(GFU.0, SECPATH_COMPENSATION_FILTER);
+    outerMicFdecLpf                                         = Node(GFU.0, ANTI_ALIASING_LOWPASS);
+    innerMicFdecLpf                                         = Node(GFU.0, ANTI_ALIASING_LOWPASS);
     singleMicFilter                                         = Node(GFU.1, SINGLE_MIC_TUNNING_FILTER);
-    antiHowlFilter                                          = Node(GFU.0, ANTI_HOWL_FILTER);
     frontFirDelay                                           = Node(GFU.1, FIR_DELAY_FILTER);
     rearFirDelayFilter                                      = Node(GFU.1, FIR_DELAY_FILTER); //! this may need a sat/extended percision?
     frontBeamFilter                                         = Node(GFU.1, FRONT_BEAM_TUNNING_FILTER);
     rearBeamFilter                                          = Node(GFU.1, REAR_BEAM_TUNNING_FILTER);
     broadsideFilter                                         = Node(GFU.1, BROADSIDE_TUNNING_FILTER);
+    antiImage48To384kHzTDM                                  = Node(GFU.2, ANTI_ALIASING_LOWPASS);
     sfuFcHaFilter                                           = Node(GFU.1, SFU_FC_HA_FILTER);
     sfuFcHbFilter                                           = Node(GFU.1, SFU_FC_HB_FILTER);
     fcSfuHaFilter                                           = Node(GFU.1, SFU_FC_HA_FILTER);
@@ -332,8 +340,9 @@ Nodes:
     micFrontSplitter                                        = Node(SPLITTER.0, 3); // 384
     micRearSplitter                                         = Node(SPLITTER.0, 2); // 384
     transparencySplitter                                    = Node(SPLITTER.0, 2);
-    feedforwardSplitter                                     = Node(SPLITTER.0, 2);
-
+    feedForwardSpliter                                      = Node(SPLITTER.0, 2);
+    innerMicSplitter                                        = Node(SPLITTER.0, 2);
+    feedbackSplitter                                        = Node(SPLITTER.0, 2);                                     
     beamFrontMicSpliter                                     = Node(SPLITTER.1, 4);
     beamRearMicSpliter                                      = Node(SPLITTER.1, 3);
     sfuFcFilterSpliter                                      = Node(SPLITTER.1, 2);
@@ -343,8 +352,7 @@ Nodes:
 
     feedforwardMixer                                        = Node(MIXER.0, 2); // 384
     ffFbMixer                                               = Node(MIXER.0, 2);
-    feedbackFilterMixer                                     = Node(MIXER.0, 2);
-    outputMixer                                             = Node(MIXER.0, 3); // 384 // This is a temporary addition of outputMixer input...
+    outputMixer                                             = Node(MIXER.0, 4); // 384 // This is a temporary addition of outputMixer input...
     fbSecMixer                                              = Node(MIXER.0, 2);
     broadsideMixer                                          = Node(MIXER.1, 2); // 48
     dmaFrontMixer                                           = Node(MIXER.1, 2);
@@ -368,10 +376,12 @@ Configures:
 
     // .0 -> Raw Transparency (will need another normsat before the trans spliter potentially...)
     outputMixer.0.InScaling                                    = -2;  // 0 by default
-    // .1 ->  (Radio, BT. Turn off when testing other things)
-    outputMixer.1.InScaling                                    = -4;  // -3 by default
+    // .1 -> tdmMemInNorm (Radio, BT. Turn off when testing other things)
+    outputMixer.1.InScaling                                    = 0;  // -3 by default
     // .2 -> ffFbMixer (ANC)
-    outputMixer.2.InScaling                                    = -31;
+    outputMixer.2.InScaling                                    = -4;
+    // .3 -> Sync Placeholder (ALWAYS -31)
+    outputMixer.3.InScaling                                    = -31;      
     
     // .0 -> Band 1-7
     intermediaryTransparencyMixer.0.InScaling               = 1;
@@ -408,12 +418,6 @@ Configures:
     compensationGain12to48.EnableSat                        = 1;
     compensationGain12to48.Precision                        = 31;
 
-    antiHowlFilter.ExtendedPrecision                        = 1;
-    antiHowlFilter.Saturate                                 = 1;
-
-    ancLowPassFilter.ExtendedPrecision                      = 1;
-    ancLowPassFilter.Saturate                               = 1;
-
     sfuFcHaFilter.ExtendedPrecision                         = 1;
     sfuFcHaFilter.Saturate                                  = 1;
 
@@ -443,10 +447,7 @@ Configures:
 
     secondaryFilter.ExtendedPrecision                       = 1;
     secondaryFilter.Saturate                                = 1;
-    // secondaryFilter.Reconfigurable                       = 1;
-
-    volumeControl.VolumeEnable = 1;
-    volumeControl.Volume = 0;  // Volume ID is 0
+    secondaryFilter.Reconfigurable                          = 1;
 
     fbSecMixer.EnableSat                                    = 1;
 
@@ -461,18 +462,24 @@ Configures:
 
     feedbackFilter.ExtendedPrecision                        = 1;
     feedbackFilter.Saturate                                 = 1;
+    feedbackFilter.Reconfigurable                           = 1;
 
     ffFbMixer.0.InOper                                      = "-";
     ffFbMixer.1.InOper                                      = "-";
     ffFbMixer.EnableSat                                     = 1;
 
-    feedbackFilterMixer.1.InOper                            = "-";
-
-    feedbackFilterMixer.0.Blocking                          = 1;
-    feedbackFilterMixer.1.Blocking                          = 0;
+    antiImage48To384kHzTDM.ExtendedPrecision                = 1;
 
     antiImage48to384.ExtendedPrecision                      = 1;
     antiImage48to384.Saturate                               = 1;
+
+    feedforwardFilter.ExtendedPrecision                     = 1;
+    feedforwardFilter.Saturate                              = 1;
+    feedforwardFilter.Reconfigurable                        = 1;
+
+    outerMicFdecLpf.ExtendedPrecision                       = 1;
+
+    innerMicFdecLpf.ExtendedPrecision                       = 1;
 
     frontMicNorm.Scaling                                    = 2;
     frontMicNorm.EnableSat                                  = 1;
@@ -486,9 +493,14 @@ Configures:
     feedbackMicNorm.EnableSat                                     = 1;
     feedbackMicNorm.Precision                                     = 31;
 
+    tdmMemInNorm.EnableSat                                  = 1;
+    tdmMemInNorm.Precision                                  = 31;
+    tdmMemInNorm.Scaling                                    = -5;
+
     outputMixer.0.Blocking                                     = 0;
     outputMixer.1.Blocking                                     = 0;
-    outputMixer.2.Blocking                                     = 1;
+    outputMixer.2.Blocking                                     = 0;
+    outputMixer.3.Blocking                                     = 1;
 
     resampler48To384kHz.Clock                               = CLK_PDM0;
 
@@ -496,6 +508,7 @@ Configures:
     micFrontPipe.Clock                                      = CLK_PDM0;
     micRearPipe.Clock                                       = CLK_PDM0;
 
+    tdmMemIn.Clock                                          = CLK_AUD0;
     resampler12To48kHz.Clock                                = CLK_AUD0;
 
     resampler48To12kHz.Clock                                = CLK_AUD1;
@@ -518,11 +531,9 @@ Connects:
     Connect(beamFrontMicSpliter.3, frontFirDelay);
     Connect(frontFirDelay, dmaRearMixer.1);
 
-    Connect(micFrontSplitter.1, outerFrontMicHpf);
-    Connect(outerFrontMicHpf, feedforwardMixer.0);
+    Connect(micFrontSplitter.1,feedforwardMixer.0);
 
-    Connect(micRearSplitter.1, outerRearMicHpf);
-    Connect(outerRearMicHpf, feedforwardMixer.1);    
+    Connect(micRearSplitter.1,feedforwardMixer.1);    
 
     Connect(micRear, micRearPipe);
     Connect(micRearPipe, rearMicNorm);
@@ -545,19 +556,38 @@ Connects:
 
     Connect(micFeedback, micFeedbackPipe);
     Connect(micFeedbackPipe, feedbackMicNorm);
-    Connect(feedbackMicNorm, innerMicHpf);
-    Connect(innerMicHpf, feedbackFilterMixer.0);
-    Connect(feedbackFilterMixer, fbSecMixer.0);
+    Connect(feedbackMicNorm, innerMicSplitter);
+    Connect(innerMicSplitter.0, fbSecMixer.0);
+
+    Connect(innerMicSplitter.1, innerMicFdecLpf);
+    Connect(innerMicFdecLpf, innerMicFdec);
+    Connect(innerMicFdec, innerMicMemOut);
         
     Connect(fbSecMixer, feedbackFilter);
-    Connect(feedbackFilter, ffFbMixer.0);
-    Connect(feedforwardMixer, feedforwardFilter);
-    Connect(feedforwardFilter, feedforwardSplitter);
-    Connect(feedforwardSplitter.0, secondaryFilter);
+    Connect(feedbackFilter, feedbackSplitter);
+    // We have temp removed Lpf here as we don't have the resources (and we aren't binding to feedback Memout)
+    Connect(feedbackSplitter.0, feedbackFdec);
+    Connect(feedbackFdec, feedbackMemOut);    
+        
+    // Also removing feedbackFilterGain (as we don't have the resources)
+    Connect(feedbackSplitter.1, ffFbMixer.0);
+    Connect(feedforwardMixer, feedForwardSpliter);
+        
+    Connect(feedForwardSpliter.0, feedforwardFilter);
+    Connect(feedforwardFilter, ffFbMixer.1);
+
+    Connect(feedForwardSpliter.1, outerMicFdecLpf);
+    Connect(outerMicFdecLpf, outerMicFdec);
+    Connect(outerMicFdec, outerMicMemOut);
+
     Connect(secondaryFilter, fbSecMixer.1);
-    Connect(feedforwardSplitter.1, ffFbMixer.1);
-    Connect(ffFbMixer, ancLowPassFilter);
-    Connect(ancLowPassFilter, outputMixer.1);
+
+    Connect(ffFbMixer, outputMixer.2);
+
+    Connect(tdmMemIn, resampler48To384kHzTDM);
+    Connect(resampler48To384kHzTDM, antiImage48To384kHzTDM);
+    Connect(antiImage48To384kHzTDM, tdmMemInNorm);
+    Connect(tdmMemInNorm, outputMixer.1);
 
     Connect(beamMixer, sfuFcFilterSpliter);
     Connect(sfuFcFilterSpliter.0, sfuFcHaFilter);
@@ -590,14 +620,12 @@ Connects:
     Connect(antiImage48to384, compensationGain48to384);
     Connect(compensationGain48to384, transparencyOutputNormsat);
     Connect(transparencyOutputNormsat, transparencySplitter);
-    Connect(transparencySplitter.0, antiHowlFilter);
-    Connect(antiHowlFilter, feedbackFilterMixer.1);
+    Connect(transparencySplitter.0, secondaryFilter);
     Connect(transparencySplitter.1, outputMixer.0);
 
-    Connect(micFrontSplitter.2, outputMixer.2);
+    Connect(micFrontSplitter.2, outputMixer.3);
     
     Connect(outputMixer, outputNormsatFinal);
-    Connect(outputNormsatFinal, volumeControl);
-    Connect(volumeControl, pdmOut);
+    Connect(outputNormsatFinal, pdmOut);
 
 SFU_CloseGraph();
