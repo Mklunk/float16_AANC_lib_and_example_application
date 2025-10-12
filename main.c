@@ -1212,6 +1212,8 @@ void mainCode(void *arg)
     pi_evt_sig_init(&main_exit_wait);
 
     bool bootupComplete = false;
+    uint32_t lastPrintTime = 0;
+    uint32_t lastInterruptCount = 0;
     bool enableAdaptation = false;
     uint32_t currentSample = 0;
     uint8_t currentBuffer = 0;
@@ -1254,6 +1256,17 @@ void mainCode(void *arg)
     #endif
 
         while (1) {
+					// Print interrupt count every 3 seconds
+					uint32_t currentTime = pi_time_get_us();
+					if (currentTime - lastPrintTime >= 3000000) {
+					    uint32_t currentCount = aanc_interrupt_call_count;
+					    printf("AANC interrupts: %u (delta: %u, rate: ~%u Hz)\n",
+					           currentCount, currentCount - lastInterruptCount,
+					           (currentCount - lastInterruptCount) / 3);
+					    lastInterruptCount = currentCount;
+					    lastPrintTime = currentTime;
+					}
+
 					// pi_time_wait_us(100000);
 															pi_evt_wait(&aancOuterMicOut.frameReadyEvent);
 															pi_evt_wait(&aancInnerMicOut.frameReadyEvent);

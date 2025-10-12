@@ -35,6 +35,8 @@ typedef struct {
 extern AancSfuMemOut aancOuterMicOut;
 extern AancSfuMemOut aancInnerMicOut;
 
+extern volatile uint32_t aanc_interrupt_call_count;
+
 typedef enum {
     NormalTdmOperation,
     RouteExternalAudio,

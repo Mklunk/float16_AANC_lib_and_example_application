@@ -47,6 +47,9 @@ int anc_out_buffer_idx = 0;
 AancSfuMemOut aancOuterMicOut;
 AancSfuMemOut aancInnerMicOut;
 
+// Counter for interrupt handler calls
+volatile uint32_t aanc_interrupt_call_count = 0;
+
 pi_sfu_mem_port_t *denoise_memout_port; // Memory port context
 pi_sfu_mem_port_t *denoise_memin_port;
 
@@ -306,6 +309,7 @@ static void aanc_sfu_mem_out_interrupt_handler(void *arg) {
     // Update counters
     memOut->bufferCnt++;
     memOut->bufferIdx ^= 1;
+    aanc_interrupt_call_count++;
 
     pi_evt_push_from_irq(&memOut->frameReadyEvent);
 }
