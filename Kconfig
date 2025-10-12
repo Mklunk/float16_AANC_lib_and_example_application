@@ -67,22 +67,22 @@ menu "AANC Application Configuration"
 
     config FREQ_FC
         int "FC Frequency (Hz)"
-        default 150000000
+        default 370000000
         range 50000000 370000000
 
     config FREQ_SFU
         int "SFU Frequency (Hz)"
-        default 150000000
+        default 370000000
         range 50000000 370000000
 
     config FREQ_PE
         int "PERIPH Frequency (Hz)"
-        default 150000000
+        default 370000000
         range 50000000 370000000
 
     config FREQ_CL
         int "CLUSTER Frequency (Hz)"
-        default 150000000
+        default 370000000
         range 50000000 370000000
 
     comment "Optional Features"
