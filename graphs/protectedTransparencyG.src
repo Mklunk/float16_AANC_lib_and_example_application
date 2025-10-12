@@ -6,7 +6,7 @@ Protects:
     MEM_OUT = 2;
     MEM_IN = 3;
     LIMITER = 1;
-    RESAMPLER = 1;
+    // RESAMPLER = 1;
     NORMSAT = 1;
     SPLITTER = 1;
     MIXER = 1;
