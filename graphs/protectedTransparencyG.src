@@ -114,7 +114,7 @@ Filters:
         }
     };
 
-        LIMITER_PARAMETERS =
+    LIMITER_PARAMETERS =
     {
         LIMITER,
         {   
@@ -131,7 +131,157 @@ Filters:
         }
     };
 
+    FIR_DELAY_FILTER =
+    {
+        FIR, {10, 0, 0, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {0}, {1}, 0}
+    };
+    
+    ANTIALIASING_ANTI_IMAGE_FILTER = 
+    {
+        IIR_BQ_DF1,
+        {
+            4,// Number of stages
+            {797796629, 1595549954, 797796629, -2024280489, -961092092, 0, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, 2147091563, 1073741824, -2129558886, -1058145782, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, 2146788623, 1073741823, -2141995403, -1069628321, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, 2146649563, 1073741823, -2145398730, -1072816738, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -30 // So (Output shift)
+        }
+    };
 
+    ANTIALIASING_ANTI_IMAGE_384_48_FILTER = 
+    {
+        IIR_BQ_DF1,
+        {
+            3,// Number of stages
+            {1790004237, 326016728, 1790004237, 2059519380, -992808569, 0, -9, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, -1528006698, 1073741823, 2052652765, -1018427541, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, -1776457501, 1073741824, 2058815203, -1054717956, -34, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -32 // So (Output shift)
+        }
+    };
+
+    ANTIALIASING_FILTER_48_TO_12 = 
+    {
+        IIR_BQ_DF1,
+        {
+            4,// Number of stages
+            {1117196168, 923409481, 1117196168, 1899092475, -872997206, 0, -6, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, -1003900872, 1073741824, 1780627560, -951450522, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, -1408850494, 1073741824, 1681925433, -1020877858, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1073741824, -1509528419, 1073741823, 1645520509, -1059888644, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -30 // So (Output shift)
+        }
+    };
+
+    BROADSIDE_TUNNING_FILTER = 
+    {
+        IIR_BQ_DF1,
+	{
+		5,// Number of stages
+		{850132554, 1700265108, 850132554, 1869889935, -849281396, 0, -5, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1077823275, -2136949480, 1059171976, 2136949480, -1063253427, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1075824351, -2139893178, 1064538243, 2139893178, -1066620771, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1094677053, -2075003402, 1010736822, 2075003402, -1031672051, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1126479161, -2081609385, 990580584, 2081609385, -1043317922, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		-28 // So (Output shift)
+	}
+    };
+
+    FRONT_BEAM_TUNNING_FILTER = 
+    {
+        IIR_BQ_DF1,
+	{
+		5,// Number of stages
+		{850132554, 1700265108, 850132554, 1869889935, -849281396, 0, -5, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1077994759, -2140561515, 1062622232, 2140561515, -1066875168, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1077933832, -2138530117, 1061125887, 2138530117, -1065317896, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1123703398, -2075401518, 977568261, 2075401518, -1027529835, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1140889763, -2077731567, 977546971, 2077731567, -1044694911, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		-28 // So (Output shift)
+	}
+    };
+
+    REAR_BEAM_TUNNING_FILTER = 
+    {
+        IIR_BQ_DF1,
+	{
+		5,// Number of stages
+		{850132554, 1700265108, 850132554, 1869889935, -849281396, 0, -5, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1076195480, -2141112272, 1064982830, 2141112272, -1067436487, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1076083651, -2138882083, 1063392286, 2138882083, -1065734113, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1113343126, -2096929802, 1007572021, 2096929802, -1047173323, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1131402048, -2083260374, 987336803, 2083260374, -1044997028, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		-27 // So (Output shift)
+	}
+    };
+
+    SINGLE_MIC_TUNNING_FILTER = 
+    {
+        IIR_BQ_DF1,
+	{
+		5,// Number of stages
+		{924678804, -1849357609, 924678804, 1812458559, -812514835, 0, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1461211764, -1936230880, 574661864, 1936230880, -962131804, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1197607905, -1578605107, 700964314, 1578605107, -824830396, -33, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{920768686, -1255372012, 854595438, 1255372012, -701622301, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		{1326809759, -0, 542329947, 0, -1590795765, -30, 1, 0, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+		-27 // So (Output shift)
+	}
+    };
+
+    SFU_FC_HA_FILTER =
+    {
+        IIR_BQ_DF1,
+        {
+            4,// Number of stages
+            {-444758425, 1073741824, 0, 1779033703, -0, 0, 1, -1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {424705305, -1059562126, 1073741824, 2119124253, -849410611, -32, 1, 0, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {786149094, -1315141480, 1073741824, 1315141480, -786149094, -31, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {1023515539, -1482984903, 1073741823, 1482984903, -1023515539, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -29 // So (Output shift)
+        }
+    };
+
+    SFU_FC_HB_FILTER =
+    {
+        IIR_BQ_DF1,
+        {
+            3,// Number of stages
+            {254480616, -939195094, 1073741824, 1878390189, -508961233, 0, 1, 0, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {618383810, -1196513510, 1073741824, 1196513510, -618383810, -32, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            {917308054, -1407884870, 1073741824, 1407884870, -917308054, -30, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -29 // So (Output shift)
+        }
+
+    // this is a passthrough!!!!    
+    //     IIR_BQ_DF1,
+	// {
+	// 	1,// Number of stages
+	// 	{1073741824, -2147343086, 1073601280, 2147343086, -1073601280, 0, 0, 0, -30 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+	// 	-30 // So (Output shift)
+	// }
+    };
+
+    ANTI_HOWL_FILTER = 
+    {
+        IIR_BQ_DF1,
+        {
+            1,// Number of stages
+            {841941088, 1683882176, 841941088, 2132576043, -1058936995, 0, -14, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -31 // So (Output shift)
+        }
+    };
+
+    ANC_LOW_PASS = 
+    {
+        IIR_BQ_DF1,
+        {
+            1,// Number of stages
+            {639999477, 1279998955, 639999477, 2072972866, -1001731040, 0, -9, 1, -31 },	// b0, b1, b2, a1, a2, S0 (stage input shift), S1 (MA output shift), S2 (AR outputs shift), S3 (AR delay line input shift)
+            -31 // So (Output shift)
+        }
+    };
 
 Nodes:
     // Inputs
