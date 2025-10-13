@@ -1081,7 +1081,7 @@ pi_err_t initAudioSettings()
     if(PI_OK != open_sfu())                                             { err =  PI_FAIL; LOG_PRINT("ERROR: SFU NOT Opened\n"); }
 
     // Set current graph before AANC initialization so getGraph(CUR_GRAPH) works correctly
-    setCurGraph(TRANSPARENCY_GRAPH);
+    setCurGraph(ANC_GRAPH);
 
     // printf("PRE-elevearAancInit\n");
     pi_fll_ioctl(PI_FREQ_DOMAIN_FC, PI_FLL_IOCTL_DIV_SET, (void *) 1);
@@ -1199,15 +1199,15 @@ void mainCode(void *arg)
 
         while (1) {
 					// Print interrupt count every 3 seconds
-					// uint32_t currentTime = pi_time_get_us();
-					// if (currentTime - lastPrintTime >= 3000000) {
-					//     uint32_t currentCount = aanc_interrupt_call_count;
-					//     printf("AANC interrupts: %u (delta: %u, rate: ~%u Hz)\n",
-					//            currentCount, currentCount - lastInterruptCount,
-					//            (currentCount - lastInterruptCount) / 3);
-					//     lastInterruptCount = currentCount;
-					//     lastPrintTime = currentTime;
-					// }
+					uint32_t currentTime = pi_time_get_us();
+					if (currentTime - lastPrintTime >= 3000000) {
+					    uint32_t currentCount = aanc_interrupt_call_count;
+					    printf("AANC interrupts: %u (delta: %u, rate: ~%u Hz)\n",
+					           currentCount, currentCount - lastInterruptCount,
+					           (currentCount - lastInterruptCount) / 3);
+					    lastInterruptCount = currentCount;
+					    lastPrintTime = currentTime;
+					}
 
 					// pi_time_wait_us(100000);
 															pi_evt_wait(&aancOuterMicOut.frameReadyEvent);
