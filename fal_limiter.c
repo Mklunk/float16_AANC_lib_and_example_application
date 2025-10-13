@@ -1237,14 +1237,14 @@ void bind_limiter_ports
 {
     if (graphIndex == 0)
     {
-        limiterMemOutPortLocal[0] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, sfuFcMemoryOut));
+        // limiterMemOutPortLocal[0] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, sfuFcMemoryOut));
         // limiterMemOutPortLocal[1] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage4GhpMemoryOut));
         // limiterMemOutPortLocal[2] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage3GhpMemoryOut));
         // limiterMemOutPortLocal[3] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage2GhpMemoryOut));
         // limiterMemOutPortLocal[4] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage1GhpMemoryOut));
         // limiterMemOutPortLocal[5] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage3SubStage1GhpMemoryOut));
     
-        limiterMemInPortLocal[0] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, fcSfuMemoryIn));
+        // limiterMemInPortLocal[0] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, fcSfuMemoryIn));
         // limiterMemInPortLocal[1] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage4GhpMemoryIn));
         // limiterMemInPortLocal[2] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage3GhpMemoryIn));
         // limiterMemInPortLocal[3] = pi_sfu_mem_port_get(currentGraphLocal->graph, SFU_Name(protectedTransparencyG, stage4SubStage2GhpMemoryIn));

@@ -284,8 +284,6 @@ Nodes:
     pdmOut                                                  = Node(PDM_OUT.0, 1, PDM_INTERPOLATION_FILTER);
 
     tdmMemIn                                                = Node(MEM_IN);
-    fcSfuMemoryIn                                           = Node(MEM_IN);
-    sfuFcMemoryOut                                          = Node(MEM_OUT);
     outerMicMemOut                                          = Node(MEM_OUT);
     innerMicMemOut                                          = Node(MEM_OUT);
     feedbackMemOut                                          = Node(MEM_OUT);
@@ -512,8 +510,6 @@ Configures:
     resampler12To48kHz.Clock                                = CLK_AUD0;
 
     resampler48To12kHz.Clock                                = CLK_AUD1;
-    fcSfuMemoryIn.Clock                                      = CLK_AUD1;
-    sfuFcMemoryOut.Clock                                     = CLK_AUD1;
 
     resampler48To12kHz.Frequency                            = 12000;
     micFront.Frequency                                      = 3072000;
@@ -605,8 +601,7 @@ Connects:
     Connect(sfuFcPostLimiterNormsat, intermediaryTransparencyMixer.1);
 
     Connect(sfuFcGlpMixer, resampler48To12kHz);
-    Connect(resampler48To12kHz, sfuFcMemoryOut);
-    Connect(fcSfuMemoryIn, resampler12To48kHz);
+    Connect(resampler48To12kHz, resampler12To48kHz);
     Connect(resampler12To48kHz, fcSfuFilterSpliter);
     Connect(fcSfuFilterSpliter.0, fcSfuHaFilter);
     Connect(fcSfuFilterSpliter.1, fcSfuHbFilter);

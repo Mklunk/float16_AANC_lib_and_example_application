@@ -1199,15 +1199,15 @@ void mainCode(void *arg)
 
         while (1) {
 					// Print interrupt count every 3 seconds
-					uint32_t currentTime = pi_time_get_us();
-					if (currentTime - lastPrintTime >= 3000000) {
-					    uint32_t currentCount = aanc_interrupt_call_count;
-					    printf("AANC interrupts: %u (delta: %u, rate: ~%u Hz)\n",
-					           currentCount, currentCount - lastInterruptCount,
-					           (currentCount - lastInterruptCount) / 3);
-					    lastInterruptCount = currentCount;
-					    lastPrintTime = currentTime;
-					}
+					// uint32_t currentTime = pi_time_get_us();
+					// if (currentTime - lastPrintTime >= 3000000) {
+					//     uint32_t currentCount = aanc_interrupt_call_count;
+					//     printf("AANC interrupts: %u (delta: %u, rate: ~%u Hz)\n",
+					//            currentCount, currentCount - lastInterruptCount,
+					//            (currentCount - lastInterruptCount) / 3);
+					//     lastInterruptCount = currentCount;
+					//     lastPrintTime = currentTime;
+					// }
 
 					// pi_time_wait_us(100000);
 															pi_evt_wait(&aancOuterMicOut.frameReadyEvent);
