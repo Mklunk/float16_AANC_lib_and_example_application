@@ -6,7 +6,7 @@ Protects:
     MEM_OUT = 2;
     MEM_IN = 3;
     LIMITER = 1;
-    RESAMPLER = 1;
+    // RESAMPLER = 1;
     NORMSAT = 1;
     SPLITTER = 1;
     MIXER = 1;
@@ -338,7 +338,7 @@ Nodes:
     [i=[1:numEars:1]] innerMicMemOut[i] = Node(MEM_OUT);
     [i=[1:numEars:1]] feedbackMemOut[i] = Node(MEM_OUT);
     [i=[1:numEars:1]] pdmOut[i]         = Node(PDM_OUT.(i), 1, MODULATOR_LIN); // 384 kHz PCM -> 3.072 MHz PDM
-    btResample =    Node(RESAMPLER.1, 8, 0);
+    btResample =    Node(RESAMPLER.0, 8, 0);
     btAntiImage =   Node(GFU.0, ANTI_ALIASING_LOWPASS);
     tdmLimiter =    Node(LIMITER.0, 0, LIMITER_PARAMETERS);
     memNorm =      Node(NORMSAT.1);
@@ -347,10 +347,14 @@ Nodes:
     volumeControl             = Node(GFU.(1), DUMMY_FILTER);
     outputNormsatFinal        = Node(NORMSAT.(1));
 
-    micFrontSplitter                                        = Node(SPLITTER.0, 2); // 384
+    micFrontSplitter                                        = Node(SPLITTER.1, 2); // 384
+    micRearSplitter                                         = Node(SPLITTER.1, 2); // 384
     AntiAliasing384to48FrontMicFilter                       = Node(GFU.1, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
-    resampler384To48kHzFrontMic                             = Node(RESAMPLER.0, -8, 0);
-    resampler48To384kHz                                     = Node(RESAMPLER.2, 8, 0);
+    AntiAliasing384to48RearMicFilter                        = Node(GFU.1, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
+    resampler384To48kHzFrontMic                             = Node(RESAMPLER.1, -8, 0);
+    resampler384To48kHzRearMic                              = Node(RESAMPLER.1, -8, 0);
+    beamMixer                                               = Node(MIXER.1, 2);
+    resampler48To384kHz                                     = Node(RESAMPLER.1, 8, 0);
     antiImage48to384                                        = Node(GFU.1, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
     compensationGain48to384                                 = Node(NORMSAT.0);
 
@@ -430,6 +434,9 @@ Configures:
     AntiAliasing384to48FrontMicFilter.ExtendedPrecision     = 1;
     AntiAliasing384to48FrontMicFilter.Saturate              = 1;
 
+    AntiAliasing384to48RearMicFilter.ExtendedPrecision      = 1;
+    AntiAliasing384to48RearMicFilter.Saturate               = 1;
+
     compensationGain48to384.Scaling                         = 3;
     compensationGain48to384.EnableSat                       = 1;
     compensationGain48to384.Precision                       = 31;
@@ -439,6 +446,9 @@ Configures:
 
     resampler384To48kHzFrontMic.Clock                       = CLK_AUD0;
     resampler384To48kHzFrontMic.Frequency                   = 48000;
+
+    resampler384To48kHzRearMic.Clock                        = CLK_AUD0;
+    resampler384To48kHzRearMic.Frequency                    = 48000;
 
     resampler48To384kHz.Clock                               = CLK_PDM0;
 
@@ -459,7 +469,8 @@ Connects:
 
     [i=[1:numEars:1]] Connect(outerFrontMicHpf[i], micFrontSplitter);
     [i=[1:numEars:1]] Connect(micFrontSplitter.0, outerMicMixer[i].0);
-    [i=[1:numEars:1]] Connect(outerRearMicHpf[i], outerMicMixer[i].1);
+    [i=[1:numEars:1]] Connect(outerRearMicHpf[i], micRearSplitter);
+    [i=[1:numEars:1]] Connect(micRearSplitter.0, outerMicMixer[i].1);
     [i=[1:numEars:1]] Connect(outerMicMixer[i], outerMicSplitter[i]);
     [i=[1:numEars:1]] Connect(outerMicSplitter[i].0, feedforwardFilter[i]);
     [i=[1:numEars:1]] Connect(feedforwardFilter[i], feedforwardSplitter[i]);
@@ -515,7 +526,13 @@ Connects:
 
     Connect(micFrontSplitter.1, AntiAliasing384to48FrontMicFilter);
     Connect(AntiAliasing384to48FrontMicFilter, resampler384To48kHzFrontMic);
-    Connect(resampler384To48kHzFrontMic, resampler48To384kHz);
+
+    Connect(micRearSplitter.1, AntiAliasing384to48RearMicFilter);
+    Connect(AntiAliasing384to48RearMicFilter, resampler384To48kHzRearMic);
+
+    Connect(resampler384To48kHzFrontMic, beamMixer.0);
+    Connect(resampler384To48kHzRearMic, beamMixer.1);
+    Connect(beamMixer, resampler48To384kHz);
     Connect(resampler48To384kHz, antiImage48to384);
     Connect(antiImage48to384, compensationGain48to384);
     Connect(compensationGain48to384, outMixer.2);
