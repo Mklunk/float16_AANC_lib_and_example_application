@@ -343,9 +343,16 @@ Nodes:
     tdmLimiter =    Node(LIMITER.0, 0, LIMITER_PARAMETERS);
     memNorm =      Node(NORMSAT.1);
 
-    outMixer  = Node(MIXER.0, 2);
+    outMixer  = Node(MIXER.0, 3);
     volumeControl             = Node(GFU.(1), DUMMY_FILTER);
     outputNormsatFinal        = Node(NORMSAT.(1));
+
+    micFrontSplitter                                        = Node(SPLITTER.0, 2); // 384
+    AntiAliasing384to48FrontMicFilter                       = Node(GFU.0, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
+    resampler384To48kHzFrontMic                             = Node(RESAMPLER.0, -8, 0);
+    resampler48To384kHz                                     = Node(RESAMPLER.2, 8, 0);
+    antiImage48to384                                        = Node(GFU.0, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
+    compensationGain48to384                                 = Node(NORMSAT.0);
 
 Configures:
     outputNormsatFinal.Scaling                              = 0;
@@ -420,6 +427,21 @@ Configures:
     tdmMemIn.Frequency = 48000;
     tdmMemIn.Clock = CLK_AUD0;
 
+    AntiAliasing384to48FrontMicFilter.ExtendedPrecision     = 1;
+    AntiAliasing384to48FrontMicFilter.Saturate              = 1;
+
+    compensationGain48to384.Scaling                         = 3;
+    compensationGain48to384.EnableSat                       = 1;
+    compensationGain48to384.Precision                       = 31;
+
+    antiImage48to384.ExtendedPrecision                      = 1;
+    antiImage48to384.Saturate                               = 1;
+
+    resampler384To48kHzFrontMic.Clock                       = CLK_AUD0;
+    resampler384To48kHzFrontMic.Frequency                   = 48000;
+
+    resampler48To384kHz.Clock                               = CLK_PDM0;
+
 
 Connects:
 
@@ -435,7 +457,8 @@ Connects:
     [i=[1:numEars:1]] Connect(outerFrontMicInputShifter[i], outerFrontMicHpf[i]);
     [i=[1:numEars:1]] Connect(outerRearMicInputShifter[i], outerRearMicHpf[i]);
 
-    [i=[1:numEars:1]] Connect(outerFrontMicHpf[i], outerMicMixer[i].0);
+    [i=[1:numEars:1]] Connect(outerFrontMicHpf[i], micFrontSplitter);
+    [i=[1:numEars:1]] Connect(micFrontSplitter.0, outerMicMixer[i].0);
     [i=[1:numEars:1]] Connect(outerRearMicHpf[i], outerMicMixer[i].1);
     [i=[1:numEars:1]] Connect(outerMicMixer[i], outerMicSplitter[i]);
     [i=[1:numEars:1]] Connect(outerMicSplitter[i].0, feedforwardFilter[i]);
@@ -478,6 +501,24 @@ Connects:
     Connect(volumeControl, outputNormsatFinal);
     Connect(outputNormsatFinal, pdmOut1);
 
+
+
+
+
+
+
+
+
+
+
+
+
+    Connect(micFrontSplitter.1, AntiAliasing384to48FrontMicFilter);
+    Connect(AntiAliasing384to48FrontMicFilter, resampler384To48kHzFrontMic);
+    Connect(resampler384To48kHzFrontMic, resampler48To384kHz);
+    Connect(resampler48To384kHz, antiImage48to384);
+    Connect(antiImage48to384, compensationGain48to384);
+    Connect(compensationGain48to384, outMixer.2)
 
 
 SFU_CloseGraph();
