@@ -320,7 +320,7 @@ static pi_err_t retrieve_aanc_mem_ports(void)
     if (getCurGraphNum() == ANC_GRAPH) {
         aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_outerMicMemOut1);
     } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
-        aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_outerMicMemOut);
+        aancOuterMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_outerMicMemOut1);
     }
     if (aancOuterMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancOuterMicOut\n");
@@ -331,7 +331,7 @@ static pi_err_t retrieve_aanc_mem_ports(void)
     if (getCurGraphNum() == ANC_GRAPH) {
         aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), AncG_innerMicMemOut1);
     } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
-        aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_innerMicMemOut);
+        aancInnerMicOut.port = pi_sfu_mem_port_get(getGraph(CUR_GRAPH), protectedTransparencyG_innerMicMemOut1);
     }
     if (aancInnerMicOut.port == NULL) {
         LOG_PRINT("Failed to get mem port references for aancInnerMicOut\n");
@@ -717,7 +717,7 @@ pi_err_t graphBindMicTest(pi_sfu_graph_t* bindingGraph1, pi_sfu_graph_t* binding
 {
     pi_err_t err = PI_OK;    
     ancGBind(bindingGraph1, SFU_Name(AncG, outerFrontMicIn1), SFU_Name(AncG, outerRearMicIn1), SFU_Name(AncG, innerMicIn1), SFU_Name(AncG, pdmOut1));
-    protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, micFront), SFU_Name(protectedTransparencyG, micRear), SFU_Name(protectedTransparencyG, micFeedback), SFU_Name(protectedTransparencyG, pdmOut));
+    protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, outerFrontMicIn1), SFU_Name(protectedTransparencyG, outerRearMicIn1), SFU_Name(protectedTransparencyG, innerMicIn1), SFU_Name(protectedTransparencyG, pdmOut1));
     #ifdef IS_LEFT_CUP
         adcLGraphBind(tdmGraph, i2sDevice2, SFU_Name(AdcLeft, extRadio), SFU_Name(AdcLeft, radio), SFU_Name(AdcLeft, boomMic), SFU_Name(AdcLeft, bluetooth), SFU_Name(AdcLeft, boomTdmOut), SFU_Name(AdcLeft, btTdmOut), tdmGraphCase);
         microphoneTestGraphBind(bindingGraph3, SFU_Name(LeftMicTestG, microphoneUnderTest), SFU_Name(RightMicTestG, pdmOut), microphoneTest); // pdm out is only here as a placeholder
@@ -732,7 +732,7 @@ pi_err_t graphBind(pi_sfu_graph_t* bindingGraph1, pi_sfu_graph_t* bindingGraph2,
 {
     pi_err_t err = PI_OK;    
         ancGBind(bindingGraph1, SFU_Name(AncG, outerFrontMicIn1), SFU_Name(AncG, outerRearMicIn1), SFU_Name(AncG, innerMicIn1), SFU_Name(AncG, pdmOut1));
-        protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, micFront), SFU_Name(protectedTransparencyG, micRear), SFU_Name(protectedTransparencyG, micFeedback), SFU_Name(protectedTransparencyG, pdmOut));
+        protectedTransparencyGraphBind(bindingGraph2, SFU_Name(protectedTransparencyG, outerFrontMicIn1), SFU_Name(protectedTransparencyG, outerRearMicIn1), SFU_Name(protectedTransparencyG, innerMicIn1), SFU_Name(protectedTransparencyG, pdmOut1));
     #ifdef IS_LEFT_CUP
         adcLGraphBind(tdmGraph, i2sDevice2, SFU_Name(AdcLeft, extRadio), SFU_Name(AdcLeft, radio), SFU_Name(AdcLeft, boomMic), SFU_Name(AdcLeft, bluetooth), SFU_Name(AdcLeft, boomTdmOut), SFU_Name(AdcLeft, btTdmOut), NormalTdmOperation);
     #else

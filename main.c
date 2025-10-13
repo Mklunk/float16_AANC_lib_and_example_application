@@ -313,7 +313,7 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
         }
 
         // Bind TRANSPARENCY_GRAPH feedback mic
-        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micFeedback), &itf_id[2])) // fb mic
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, innerMicIn1), &itf_id[2])) // fb mic
         {
             err = PI_FAIL;
         }
@@ -341,15 +341,15 @@ static pi_err_t bind_pdm_stream(uint8_t sai_port)
         }
 
         // Bind TRANSPARENCY_GRAPH
-        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, pdmOut), &itf_id[0]))
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, pdmOut1), &itf_id[0]))
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micRear), &itf_id[2])) // rear
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, outerRearMicIn1), &itf_id[2])) // rear
         {
             err = PI_FAIL;
         }
-        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, micFront), &itf_id[3])) // front
+        if (PI_OK != pi_sfu_graph_pdm_bind(getGraph(TRANSPARENCY_GRAPH), SFU_Name(protectedTransparencyG, outerFrontMicIn1), &itf_id[3])) // front
         {
             err = PI_FAIL;
         }
@@ -1088,7 +1088,7 @@ pi_err_t initAudioSettings()
     if (getCurGraphNum() == ANC_GRAPH) {
         elevearAancInit(getGraph(CUR_GRAPH), AncG_feedforwardFilter1);
     } else if (getCurGraphNum() == TRANSPARENCY_GRAPH) {
-        elevearAancInit(getGraph(CUR_GRAPH), protectedTransparencyG_feedforwardFilter);
+        elevearAancInit(getGraph(CUR_GRAPH), protectedTransparencyG_feedforwardFilter1);
     }
     // printf("POST-elevearAancInit\n");
     // Setting audio clocks for synchronous SFU operation
