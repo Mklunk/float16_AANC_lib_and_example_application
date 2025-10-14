@@ -288,7 +288,9 @@ Nodes:
     [i=[1:numEars:1]] innerMicIn[i]      = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     [i=[1:numEars:1]] outerFrontMicIn[i] = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
     [i=[1:numEars:1]] outerRearMicIn[i]  = Node(PDM_IN, CIC_N, CIC_M, CIC_R, CIC_Shift);  // 3.072 MHz PDM -> 384 kHz PCM
-    tdmMemIn =     Node(MEM_IN.0);
+    tdmMemIn = Node(MEM_IN.0);
+    fcSfuMemoryIn = Node(MEM_IN);
+    sfuFcMemoryOut = Node(MEM_OUT);
 
     // Pipes
     [i=[1:numEars:1]] innerMicPipe[i]      = Node(PIPELINE.0);
@@ -478,6 +480,9 @@ Configures:
     resampler12To48kHz.Clock                                = CLK_AUD0;
 
     resampler48To12kHz.Clock                                = CLK_AUD1;
+    fcSfuMemoryIn.Clock                                     = CLK_AUD1;
+    sfuFcMemoryOut.Clock                                    = CLK_AUD1;
+
     resampler48To12kHz.Frequency                            = 12000;
 
 
@@ -569,7 +574,8 @@ Connects:
         
         
     Connect(sfuFcGlpMixer, resampler48To12kHz);
-    Connect(resampler48To12kHz, resampler12To48kHz);
+    Connect(resampler48To12kHz,  sfuFcMemoryOut);
+    Connect(fcSfuMemoryIn, resampler12To48kHz);
     Connect(resampler12To48kHz, fcSfuFilterSpliter);
     Connect(fcSfuFilterSpliter.0, fcSfuHaFilter);
     Connect(fcSfuFilterSpliter.1, fcSfuHbFilter);
