@@ -377,6 +377,7 @@ Configures:
     memNorm.Precision = 31;
     memNorm.Scaling = -5;
         outMixer.1.Blocking = 0;
+        outMixer.2.Blocking = 0;
     volumeControl.VolumeEnable = 1;
     volumeControl.Volume = 0;  // Volume ID is 0
     // For the CIC settings we chose, our PDM_IN block outputs Q23 data. Since we have 32 bits available inside the SFU, let's amplify
@@ -447,7 +448,7 @@ Configures:
     AntiAliasing384to48RearMicFilter.ExtendedPrecision      = 1;
     AntiAliasing384to48RearMicFilter.Saturate               = 1;
 
-    compensationGain48to384.Scaling                         = 3;
+    compensationGain48to384.Scaling                         = -31;
     compensationGain48to384.EnableSat                       = 1;
     compensationGain48to384.Precision                       = 31;
 
