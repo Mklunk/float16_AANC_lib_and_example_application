@@ -311,15 +311,15 @@ Nodes:
     [i=[1:numEars:1]] innerMicFdecLpf[i] = Node(GFU.0, ANTI_ALIASING_LOWPASS);
 
     // Splitters
-    [i=[1:numEars:1]] outerMicSplitter[i]    = Node(SPLITTER.(i - 1), 2);
-    [i=[1:numEars:1]] innerMicSplitter[i]    = Node(SPLITTER.(i - 1), 2);
-    [i=[1:numEars:1]] feedforwardSplitter[i] = Node(SPLITTER.(i - 1), 2);
-    [i=[1:numEars:1]] feedbackSplitter[i]    = Node(SPLITTER.(i - 1), 2);
+    [i=[1:numEars:1]] outerMicSplitter[i]    = Node(SPLITTER.(0), 2);
+    [i=[1:numEars:1]] innerMicSplitter[i]    = Node(SPLITTER.(0), 2);
+    [i=[1:numEars:1]] feedforwardSplitter[i] = Node(SPLITTER.(0), 2);
+    [i=[1:numEars:1]] feedbackSplitter[i]    = Node(SPLITTER.(0), 2);
 
     // Mixers
-    [i=[1:numEars:1]] outerMicMixer[i] = Node(MIXER.(i - 1), 2);
-    [i=[1:numEars:1]] fbSecMixer[i]    = Node(MIXER.(i - 1), 2);
-    [i=[1:numEars:1]] ffFbMixer[i]     = Node(MIXER.(i - 1), 2);
+    [i=[1:numEars:1]] outerMicMixer[i] = Node(MIXER.(0), 2);
+    [i=[1:numEars:1]] fbSecMixer[i]    = Node(MIXER.(0), 2);
+    [i=[1:numEars:1]] ffFbMixer[i]     = Node(MIXER.(0), 2);
 
     // Filters
     [i=[1:numEars:1]] feedforwardFilter[i] = Node(GFU.0, ANC_FEEDFORWARD_FILTER);
@@ -330,8 +330,8 @@ Nodes:
     [i=[1:numEars:1]] innerMicInputShifter[i]      = Node(NORMSAT.0);
     [i=[1:numEars:1]] outerFrontMicInputShifter[i] = Node(NORMSAT.0);
     [i=[1:numEars:1]] outerRearMicInputShifter[i]  = Node(NORMSAT.0);
-    [i=[1:numEars:1]] feedbackFilterGain[i]        = Node(GFU.(i - 1), DUMMY_FILTER);
-    [i=[1:numEars:1]] outputTruncater[i]           = Node(NORMSAT.(i - 1));
+    [i=[1:numEars:1]] feedbackFilterGain[i]        = Node(GFU.(0), DUMMY_FILTER);
+    [i=[1:numEars:1]] outputTruncater[i]           = Node(NORMSAT.(0));
 
     // Outputs
     [i=[1:numEars:1]] outerMicMemOut[i] = Node(MEM_OUT);
