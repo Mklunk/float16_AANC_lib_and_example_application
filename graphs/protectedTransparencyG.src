@@ -358,6 +358,8 @@ Nodes:
     sfuFcHaFilter                                           = Node(GFU.2, SFU_FC_HA_FILTER);
     sfuFcHbFilter                                           = Node(GFU.2, SFU_FC_HB_FILTER);
     sfuFcGlpMixer                                           = Node(MIXER.1, 2);
+    resampler12To48kHz                                      = Node(RESAMPLER.2, 4, 0);
+    resampler48To12kHz                                      = Node(RESAMPLER.3, -4, 0);
     resampler48To384kHz                                     = Node(RESAMPLER.1, 8, 0);
     antiImage48to384                                        = Node(GFU.1, ANTIALIASING_ANTI_IMAGE_384_48_FILTER);
     compensationGain48to384                                 = Node(NORMSAT.0);
@@ -462,6 +464,11 @@ Configures:
     sfuFcHbFilter.ExtendedPrecision                         = 1;
     sfuFcHbFilter.Saturate                                  = 1;
 
+    resampler12To48kHz.Clock                                = CLK_AUD0;
+
+    resampler48To12kHz.Clock                                = CLK_AUD1;
+    resampler48To12kHz.Frequency                            = 12000;
+
 
 Connects:
 
@@ -550,7 +557,9 @@ Connects:
     Connect(sfuFcHbFilter, sfuFcGlpMixer.1);
         
         
-    Connect(sfuFcGlpMixer, resampler48To384kHz);
+    Connect(sfuFcGlpMixer, resampler48To12kHz);
+    Connect(resampler48To12kHz, resampler12To48kHz);
+    Connect(resampler12To48kHz, resampler48To384kHz);
     Connect(resampler48To384kHz, antiImage48to384);
     Connect(antiImage48to384, compensationGain48to384);
     Connect(compensationGain48to384, outMixer.2);
